@@ -12,6 +12,14 @@
     <uses-feature android:name="android.hardware.microphone" />
 
     <!-- No backup: what people dictate stays on the phone. -->
+    <!-- For the names of the apps people dictate into. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".YapadooApp"
         android:allowBackup="false"

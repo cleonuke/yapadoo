@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use yapadoo_core::languages::language;
+use yapadoo_core::style::PostProcessing;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -25,6 +26,8 @@ pub struct Settings {
     pub look: String,
     /// Whether to look for a new version once a day, when the app is opened.
     pub check_updates: bool,
+    /// How to tidy texts, and in which style for which app.
+    pub post: PostProcessing,
 }
 
 impl Default for Settings {
@@ -39,6 +42,7 @@ impl Default for Settings {
             vibrate: true,
             look: "system".into(),
             check_updates: true,
+            post: PostProcessing::default(),
         }
     }
 }

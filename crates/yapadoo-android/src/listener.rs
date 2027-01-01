@@ -22,6 +22,19 @@ pub struct Plan {
     pub only: Option<String>,
     pub words: Vec<String>,
     pub lessons: Vec<Lesson>,
+    /// Whether to keep the filler words.
+    pub fillers: bool,
+}
+
+impl Plan {
+    fn heard(&self, transcript: Transcript, language: String, or: Option<String>) -> Heard {
+        let text = if self.fillers { transcript.raw } else { transcript.clean };
+        Heard {
+            text: learn::apply(&self.lessons, &text, &language),
+            language,
+            or,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,12 +201,7 @@ fn recognize(loaded: &Loaded, plan: &Plan, samples: &[f32]) -> Result<Heard, Str
     let mut active = loaded.dictate(&engines, plan.only.as_deref(), &words)?;
     active.push(samples)?;
     let (language, _, transcript) = active.finish()?;
-    let text = transcript.clean;
-    Ok(Heard {
-        text: learn::apply(&plan.lessons, &text, &language),
-        language,
-        or: None,
-    })
+    Ok(plan.heard(transcript, language, None))
 }
 
 /// Recognizes while the audio comes in, until the user is done.
@@ -212,10 +220,9 @@ fn listen(loaded: &Loaded, plan: &Plan, jobs: &Receiver<Job>, last: &mut Vec<f32
                 }
             }
             Ok(Job::Finish(reply)) => {
-                let result = active.finish().map(|(language, sure, Transcript { clean: text, .. })| Heard {
-                    text: learn::apply(&plan.lessons, &text, &language),
-                    or: loaded.codes.iter().find(|code| !sure && **code != language).cloned(),
-                    language,
+                let result = active.finish().map(|(language, sure, transcript)| {
+                    let or = loaded.codes.iter().find(|code| !sure && **code != language).cloned();
+                    plan.heard(transcript, language, or)
                 });
                 let _ = reply.send(result);
                 return Ok(());

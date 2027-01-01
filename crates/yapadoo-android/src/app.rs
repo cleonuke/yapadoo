@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use yapadoo_core::languages::{LANGUAGES, MODEL_BASE_URL, code_for_locale, downloads, language};
 use yapadoo_core::learn::{self, Lesson};
 use yapadoo_core::progress::{LEVELS, favorite_words, has_spaces, level};
+use yapadoo_core::style::{Group, Style};
 use yapadoo_store::history::{self, Entry, History};
 use yapadoo_store::lessons::{Lessons, mark_used};
 use yapadoo_store::write_json;
@@ -28,6 +29,8 @@ pub struct Yapadoo {
     listener: Listener,
     /// The dictation that [`Yapadoo::redo`] would replace.
     last: Mutex<Option<Heard>>,
+    /// The app that the current dictation goes to, if Android said so.
+    front: Mutex<Option<Front>>,
 }
 
 impl Yapadoo {
@@ -42,6 +45,7 @@ impl Yapadoo {
             listener: Listener::new(models.clone()),
             models,
             last: Mutex::new(None),
+            front: Mutex::new(None),
         }
     }
 
@@ -58,6 +62,7 @@ impl Yapadoo {
             "missing" => Ok(self.missing(&read::<Vec<String>>(arguments)?)),
             "choose" => self.choose(read(arguments)?),
             "start" => {
+                *self.front.lock().expect("no code panics while holding this") = read(arguments)?;
                 let plan = self.plan();
                 self.listener.start(plan);
                 Ok(Value::Null)
@@ -71,6 +76,28 @@ impl Yapadoo {
                 self.record(heard)
             }
             "redo" => self.redo(read(arguments)?),
+            "styles" => Ok(self.styles()),
+            "style" => {
+                let Choice { group, style } = read(arguments)?;
+                self.edit(|settings| {
+                    settings.post.styles.insert(group, style);
+                })
+            }
+            "move" => {
+                let Move { app, group } = read(arguments)?;
+                self.edit(|settings| {
+                    if let Some(app) = settings.post.apps.get_mut(&app) {
+                        app.group = Some(group);
+                    }
+                })
+            }
+            "tidy" => {
+                let tidy: Tidy = read(arguments)?;
+                self.edit(|settings| {
+                    let post = &mut settings.post;
+                    (post.fillers, post.repeats, post.commands) = (tidy.fillers, tidy.repeats, tidy.commands);
+                })
+            }
             "totals" => Ok(self.totals()),
             "progress" => self.progress(),
             "history" => self.entries(read(arguments)?),
@@ -92,6 +119,12 @@ impl Yapadoo {
         write_json(&self.settings_path, &settings)?;
         *self.settings.lock().expect("no code panics while holding the settings") = settings;
         Ok(())
+    }
+
+    fn edit(&self, change: impl FnOnce(&mut Settings)) -> Result<Value, String> {
+        let mut settings = self.settings();
+        change(&mut settings);
+        self.save(settings).map(Value::from)
     }
 
     fn state(&self) -> Value {
@@ -171,16 +204,27 @@ impl Yapadoo {
             only: settings.only,
             words: settings.words,
             lessons: self.lessons.all(),
+            fillers: !settings.post.fillers,
         }
     }
 
     /// Counts and saves what was heard. An empty text means nobody said anything.
-    fn record(&self, heard: Heard) -> Result<Value, String> {
+    fn record(&self, mut heard: Heard) -> Result<Value, String> {
         *self.last.lock().expect("no code panics while holding this") = None;
+        let mut settings = self.settings();
+        let front = self.front.lock().expect("no code panics while holding this").clone();
+        if !heard.text.is_empty() {
+            let app = front.as_ref().map(|app| app.id.as_str());
+            heard.text = settings.post.apply(&heard.text, &heard.language, app, &self.names(&settings));
+        }
         if heard.text.is_empty() {
             return Ok(json!({ "text": "" }));
         }
-        let mut settings = self.settings();
+        if let Some(Front { id, name }) = &front
+            && settings.post.used(id, name)
+        {
+            let _ = self.save(settings.clone());
+        }
         // The text still has to reach the user if this fails.
         let reached = self
             .history
@@ -204,6 +248,26 @@ impl Yapadoo {
             *self.last.lock().expect("no code panics while holding this") = Some(heard);
         }
         Ok(answer)
+    }
+
+    /// What keeps its capitals in every style.
+    fn names(&self, settings: &Settings) -> Vec<String> {
+        let learned = self.lessons.all().into_iter().map(|lesson| lesson.meant);
+        settings.words.iter().cloned().chain(learned).collect()
+    }
+
+    /// Everything for choosing styles: the groups with their apps, and what the styles look like.
+    fn styles(&self) -> Value {
+        let post = self.settings().post;
+        let group = |group: Group| {
+            let apps = post.apps.iter().filter(|(id, _)| post.group(Some(id)) == group);
+            let mut apps: Vec<(&String, &String)> = apps.map(|(id, app)| (id, &app.name)).collect();
+            apps.sort_by_key(|(_, name)| name.to_lowercase());
+            let apps: Vec<Value> = apps.iter().map(|(id, name)| json!({ "id": id, "name": name })).collect();
+            json!({ "id": group, "name": group.name(), "style": post.style(group), "apps": apps })
+        };
+        let style = |style: Style| json!({ "id": style, "name": style.name(), "example": style.example() });
+        json!({ "groups": Group::ALL.map(group), "styles": Style::ALL.map(style) })
     }
 
     /// Recognizes the last dictation again in this language, and replaces it in the history.
@@ -272,6 +336,31 @@ impl Yapadoo {
             .map(|lesson| json!({ "replaces": lesson.replaces(), "lesson": lesson }))
             .collect()
     }
+}
+
+#[derive(Clone, Deserialize)]
+struct Front {
+    id: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+struct Choice {
+    group: Group,
+    style: Style,
+}
+
+#[derive(Deserialize)]
+struct Move {
+    app: String,
+    group: Group,
+}
+
+#[derive(Deserialize)]
+struct Tidy {
+    fillers: bool,
+    repeats: bool,
+    commands: bool,
 }
 
 #[derive(Deserialize)]
@@ -386,6 +475,35 @@ mod tests {
         let all = app.call("learned", Value::Null).unwrap();
         app.call("forget", all[0]["lesson"].clone()).unwrap();
         assert_eq!(app.call("learned", Value::Null).unwrap(), json!([]));
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn writes_in_the_style_of_the_app() {
+        let (folder, app) = app("styles");
+        let chat = json!({ "id": "com.whatsapp", "name": "WhatsApp" });
+        app.call("style", json!({ "group": "personal", "style": "very_casual" })).unwrap();
+        app.call("start", chat).unwrap();
+        let heard = |text: &str| Heard {
+            text: text.into(),
+            language: "en".into(),
+            or: None,
+        };
+        assert_eq!(
+            app.record(heard("See you at the the station.")).unwrap()["text"],
+            "see you at the station"
+        );
+        let history = app.call("history", json!({ "search": "", "limit": 1 })).unwrap();
+        assert_eq!(history["entries"][0]["entry"]["text"], "see you at the station");
+        assert_eq!(app.call("styles", Value::Null).unwrap()["groups"][0]["apps"][0]["name"], "WhatsApp");
+
+        app.call("move", json!({ "app": "com.whatsapp", "group": "work" })).unwrap();
+        assert_eq!(app.record(heard("See you.")).unwrap()["text"], "See you.");
+        app.call("start", Value::Null).unwrap();
+        app.call("tidy", json!({ "fillers": false, "repeats": false, "commands": true }))
+            .unwrap();
+        assert!(app.plan().fillers);
+        assert_eq!(app.record(heard("The the end.")).unwrap()["text"], "The the end.");
         fs::remove_dir_all(folder).unwrap();
     }
 

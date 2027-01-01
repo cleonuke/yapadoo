@@ -88,6 +88,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         refresh()
         visits++
+        TypingService.onRunning = ::refresh
+    }
+
+    override fun onPause() {
+        super.onPause()
+        TypingService.onRunning = null
     }
 
     override fun onWindowFocusChanged(focused: Boolean) {

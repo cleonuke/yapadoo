@@ -15,7 +15,7 @@ val processors = mapOf(
 val abis = (findProperty("abis") as String? ?: "arm64-v8a,armeabi-v7a").split(",")
 val oldestAndroid = 26
 /** The same as the desktop app's, because they are released together. */
-val newest = findProperty("newest") as String? ?: "0.3.0"
+val newest = findProperty("newest") as String? ?: "0.4.0"
 val keystore: String? = System.getenv("YAPADOO_KEYSTORE")
 /** Where installed apps look for a new version. Only a signed build can be updated. */
 val updates = findProperty("updates") as String?

@@ -47,7 +47,7 @@ jobs:
         working-directory: apps/android
       - name: Build for the emulator, in two versions to try an update
         run: |
-          set -- -Pabis=x86_64 -Pupdates=http://10.0.2.2:8777/android.json
+          set -- -Pabis=x86_64 -Pupdates=http://127.0.0.1:8777/android.json
           ./gradlew assembleRelease "$@" && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apks/old.apk"
           ./gradlew assembleRelease "$@" -Pnewest=9.9.9 && cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apks/new.apk"
         working-directory: apps/android
@@ -61,7 +61,8 @@ jobs:
       fail-fast: false
       matrix:
         # The newest, a common one, and one from before services could type like a keyboard.
-        android: ["37.2", "34", "30"]
+        # A release was tested on all of them before its tag, so then the common one is enough.
+        android: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["34"]' || '["37.2", "34", "30"]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

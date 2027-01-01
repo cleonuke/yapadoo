@@ -64,6 +64,8 @@ fun Main(app: MainActivity) {
             "settings" -> SettingsPage(app, ::back) { page = "settings/$it" }
             "settings/languages" -> LanguagesPage(app, getting, ::back)
             "settings/button" -> ButtonPage(app, ::back)
+            "settings/styles" -> StylesPage(app, ::back)
+            "settings/post" -> PostPage(app, ::back)
             "settings/history" -> HistoryPage(app, ::back)
             "settings/about" -> AboutPage(app, updates, ::back)
             else -> Column(Modifier.fillMaxSize()) {

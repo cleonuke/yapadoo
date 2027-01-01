@@ -51,7 +51,7 @@ private val LOOKS = listOf("system" to "System", "light" to "Light", "dark" to "
 
 /** A screen with a title, a way back, and room to scroll. */
 @Composable
-private fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Top(title, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -69,6 +69,10 @@ fun SettingsPage(app: MainActivity, onBack: () -> Unit, onOpen: (String) -> Unit
         Open("Languages", names.joinToString(", ") { it.getString("native") }.takeIf { names.size < 3 } ?: "${names.size}", Icon.Language) { onOpen("languages") }
         Line()
         Open("Floating button", icon = Icon.Button) { onOpen("button") }
+        Line()
+        Open("Styles", icon = Icon.Styles) { onOpen("styles") }
+        Line()
+        Open("Post-processing", icon = Icon.Tidy) { onOpen("post") }
         Line()
         Open("History", if (app.settings.getBoolean("keep_history")) "On" else "Off", Icon.History) { onOpen("history") }
     }

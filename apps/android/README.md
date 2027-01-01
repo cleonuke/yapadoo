@@ -23,6 +23,7 @@ The APK lands in `app/build/outputs/apk/release`. For an emulator on a PC, add t
 - **Typing needs an accessibility service,** because only those can put text into other apps. On Android 13 and later it types through the connection a keyboard uses. Before that it replaces the text of the box, which drops formatting.
 - **Passwords:** the button hides in boxes that say they hold a password. An app that doesn't mark them can't be recognized.
 - **Updates:** signed builds look for `android.json` in the newest release once a day, tell about a new version with one quiet notification, and install it after a tap. Copies from a store leave that to the store.
+- **Styles:** each dictation is written in the style of the app it goes to, which the keyboard connection names. The manifest asks to see apps with an icon, only to show their names.
 - **Memory:** the speech models are loaded when a dictation starts and dropped after a minute without one.
 - **Advanced Protection** in Android 17 may block accessibility services that Google hasn't verified. We haven't tested that.
 

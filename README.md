@@ -34,7 +34,7 @@
 
 ## Why Yapadoo
 
-Most people talk much faster than they type. Dictation apps that make use of that tend to cost a monthly fee and send your voice to someone's server. Yapadoo does the work on your own computer, with no account, no subscription and no limit on words.
+Most people talk much faster than they type. Dictation apps that make use of that tend to cost a monthly fee and send your voice to someone's server. Yapadoo does the work on your own computer or phone, with no account, no subscription and no limit on words.
 
 | | |
 |---|---|
@@ -90,7 +90,7 @@ Most people talk much faster than they type. Dictation apps that make use of tha
   </tr>
 </table>
 
-There are light and dark themes. Yapadoo is young, so expect rough edges. An Android app is [planned](docs/plan.md).
+There are light and dark themes. Yapadoo is young, so expect rough edges.
 
 ## Install
 
@@ -99,6 +99,7 @@ There are light and dark themes. Yapadoo is young, so expect rough edges. An And
 | **Mac** | [Yapadoo-Mac.dmg](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Mac.dmg) | Apple or Intel chip |
 | **Windows** | [Yapadoo-Windows.exe](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Windows.exe) | 64-bit Windows 10 or 11 |
 | **Linux** | [.deb](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.deb), [.rpm](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.rpm) or [AppImage](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.AppImage) | 64-bit, an X11 session |
+| **Android** | [Yapadoo-Android.apk](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Android.apk) | Android 8 or later |
 
 Older versions and checksums are on the [releases page](https://github.com/cleonuke/yapadoo/releases).
 
@@ -144,7 +145,19 @@ The AppImage updates itself. With the other two, you download new versions.
 
 Under Wayland, the shortcut and pasting only reach some apps for now, so choose an X11 session when you log in. If your desktop has no tray, start Yapadoo again to open its window.
 
+### Android
+
+1. Open the `.apk` on your phone and allow your browser to install apps.
+2. Open Yapadoo, choose your languages and allow the microphone.
+3. Turn Yapadoo on in Android's Accessibility settings. That lets it show its button and type for you. If Android says the setting is restricted, open **App info** of Yapadoo, tap **⋮** and choose **Allow restricted settings**.
+
+In some countries, Google Play Protect blocks every downloaded app that uses Accessibility, whatever it does with it. Yapadoo uses it to find the text box and the keyboard, and to type. You can check that in [TypingService.kt](apps/android/app/src/main/kotlin/app/yapadoo/TypingService.kt).
+
+A button then floats above your keyboard. Tap it, talk, and tap ✓, or hold it while you talk. Drag it to where you like, or to the bottom to hide it for 10 minutes.
+
 ## Use it
+
+On a computer:
 
 | | Hold to talk |
 |---|---|

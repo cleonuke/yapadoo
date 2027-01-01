@@ -49,6 +49,7 @@ class TypingService : AccessibilityService(), BarActions {
         bar = Bar(this, place, this)
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         refreshSoon()
+        onRunning?.invoke()
     }
 
     override fun onDestroy() {
@@ -148,7 +149,7 @@ class TypingService : AccessibilityService(), BarActions {
         if (!now.getBoolean("ready")) return notify("Choose a language first", "Open Yapadoo" to ::openApp)
         main.removeCallbacks(endNotice)
         busy = true
-        Core.ask("start")
+        Core.ask("start", front())
         bar.listening(holding)
         buzz(HapticFeedbackConstants.VIRTUAL_KEY)
         lateinit var current: Microphone
@@ -157,6 +158,19 @@ class TypingService : AccessibilityService(), BarActions {
             onEnd = { problem -> finish(problem) },
         )
         microphone = current
+    }
+
+    /** The app that gets the words, because each can have its own style. Null if Android doesn't say. */
+    private fun front(): JSONObject? {
+        val id = if (Build.VERSION.SDK_INT >= 33) inputMethod?.currentInputEditorInfo?.packageName else focused()?.packageName?.toString()
+        // Trying Yapadoo out shouldn't put it on the list.
+        if (id == null || id == packageName) return null
+        val name = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(id, 0)).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            id
+        }
+        return JSONObject().put("id", id).put("name", name)
     }
 
     override fun cancel() {
@@ -314,6 +328,9 @@ class TypingService : AccessibilityService(), BarActions {
         @Volatile
         var running = false
             private set
+
+        /** The open app, which wants to know when Android starts this a moment after it. */
+        var onRunning: (() -> Unit)? = null
     }
 }
 
