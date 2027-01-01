@@ -89,6 +89,14 @@ jobs:
             [ -x ~/.cargo/bin/cargo-generate-rpm ] || cargo install cargo-generate-rpm --version 0.21.1 --locked
             cargo generate-rpm -p apps/desktop --auto-req disabled -o target/installers/
           fi
+          if [ "$RUNNER_OS" = macOS ]; then
+            # The packager gives the disk image a signature without a name. macOS opens a downloaded image that has no
+            # signature, but refuses one with such a signature. A converted copy has none.
+            image=$(echo target/installers/*.dmg)
+            hdiutil convert -quiet "$image" -format UDZO -imagekey zlib-level=9 -o "$RUNNER_TEMP/unsigned.dmg"
+            mv "$RUNNER_TEMP/unsigned.dmg" "$image"
+            if codesign -d "$image" 2>/dev/null; then echo "The disk image is still signed"; exit 1; fi
+          fi
           ls -la target/installers
       - name: Check that the app starts, stays open and then rests
         shell: bash
