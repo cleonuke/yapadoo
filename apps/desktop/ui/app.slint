@@ -4,13 +4,13 @@ import "fonts/HindSiliguri-600.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, System, Look } from "theme.slint";
 import { Plain, Logo, ListeningIcon, Listening, Button, Kind, Pressable, Icon, Icons } from "widgets.slint";
-import { Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing } from "data.slint";
+import { Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Styled, Missing } from "data.slint";
 import { HomePane, WordsPane, ProgressPane, AboutPane } from "panes.slint";
-import { SettingsPane, HistoryPane, LanguagesPane, KeysPane } from "settings.slint";
+import { SettingsPane, HistoryPane, LanguagesPane, KeysPane, StylesPane, PostPane } from "settings.slint";
 import { Setup } from "setup.slint";
 import { Dialogs, Card } from "dialogs.slint";
 
-export { Theme, System, Look, Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing, Listening }
+export { Theme, System, Look, Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Styled, Missing, Listening }
 
 component Tab inherits Pressable {
     in property <string> name;
@@ -70,6 +70,8 @@ export component MainWindow inherits Window {
             if Data.pane == "History": HistoryPane { width: 100%; height: 100%; }
             if Data.pane == "Languages": LanguagesPane { width: 100%; height: 100%; }
             if Data.pane == "Keys": KeysPane { width: 100%; height: 100%; }
+            if Data.pane == "Styles": StylesPane { width: 100%; height: 100%; }
+            if Data.pane == "Post-processing": PostPane { width: 100%; height: 100%; }
             if Data.pane == "About": AboutPane { width: 100%; height: 100%; }
         }
     }

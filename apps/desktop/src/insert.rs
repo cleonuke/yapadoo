@@ -9,6 +9,7 @@ use arboard::{Clipboard, ImageData};
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 
 use crate::App;
+use crate::front::{self, Front};
 use crate::permissions::{self, Permission};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -175,6 +176,7 @@ fn is_blocked() -> bool {
 /// that, the other one has to come back first.
 #[derive(Clone)]
 pub struct Target {
+    pub app: Option<Front>,
     #[cfg(target_os = "macos")]
     process: Option<i32>,
 }
@@ -182,6 +184,7 @@ pub struct Target {
 impl Target {
     pub fn current() -> Self {
         Self {
+            app: front::app(),
             #[cfg(target_os = "macos")]
             process: objc2_app_kit::NSWorkspace::sharedWorkspace()
                 .frontmostApplication()

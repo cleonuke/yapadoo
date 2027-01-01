@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
+use yapadoo_core::Transcript;
 use yapadoo_core::learn::{self, Lesson};
 use yapadoo_core::loaded::Loaded;
 use yapadoo_store::lessons::listen_for;
@@ -186,7 +187,8 @@ fn recognize(loaded: &Loaded, plan: &Plan, samples: &[f32]) -> Result<Heard, Str
     let engines = loaded.engines();
     let mut active = loaded.dictate(&engines, plan.only.as_deref(), &words)?;
     active.push(samples)?;
-    let (language, _, text) = active.finish()?;
+    let (language, _, transcript) = active.finish()?;
+    let text = transcript.clean;
     Ok(Heard {
         text: learn::apply(&plan.lessons, &text, &language),
         language,
@@ -210,7 +212,7 @@ fn listen(loaded: &Loaded, plan: &Plan, jobs: &Receiver<Job>, last: &mut Vec<f32
                 }
             }
             Ok(Job::Finish(reply)) => {
-                let result = active.finish().map(|(language, sure, text)| Heard {
+                let result = active.finish().map(|(language, sure, Transcript { clean: text, .. })| Heard {
                     text: learn::apply(&plan.lessons, &text, &language),
                     or: loaded.codes.iter().find(|code| !sure && **code != language).cloned(),
                     language,

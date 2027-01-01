@@ -5,6 +5,7 @@ import { Data, Dialog } from "data.slint";
 import { Gap, Title, Above } from "parts.slint";
 
 component Segments inherits Rectangle {
+    in property <string> label;
     in property <[string]> options;
     in property <int> chosen;
     callback picked(int);
@@ -12,7 +13,7 @@ component Segments inherits Rectangle {
     background: Theme.tint;
     border-radius: 12px;
     accessible-role: radio-group;
-    accessible-label: "Appearance";
+    accessible-label: root.label;
     HorizontalLayout {
         padding: 3px; spacing: 3px;
         for option[i] in root.options: Pressable {
@@ -68,10 +69,12 @@ export component SettingsPane inherits Scroll {
     Group {
         Open { name: "Languages"; now: Data.chosen-languages; icon: Icons.languages; }
         Open { name: "Keys"; now: Data.shortcut; icon: Icons.keys; }
+        Open { name: "Styles"; now: Data.style-summary; icon: Icons.styles; }
+        Open { name: "Post-processing"; now: Data.post-summary; icon: Icons.tidy; }
         Open { name: "History"; now: Data.keep-history ? "On" : "Off"; icon: Icons.history; last: true; }
     }
     Above { text: "Appearance"; }
-    Segments { options: ["System", "Light", "Dark"]; chosen: Theme.look == Look.light ? 1 : Theme.look == Look.dark ? 2 : 0; picked(i) => { Data.set-look(i); } }
+    Segments { label: "Appearance"; options: ["System", "Light", "Dark"]; chosen: Theme.look == Look.light ? 1 : Theme.look == Look.dark ? 2 : 0; picked(i) => { Data.set-look(i); } }
     Gap { tall: 16px; }
     Group {
         Row { title: root.login; Switch { label: root.login; checked: Data.start-at-login; toggled(on) => { Data.set-start-at-login(on); } } }
@@ -133,7 +136,82 @@ export component LanguagesPane inherits Scroll {
     }
 }
 
-component Radio inherits Pressable {
+component Dot inherits Rectangle {
+    in property <bool> checked;
+    width: 16px; height: 16px;
+    border-radius: 8px;
+    border-width: root.checked ? 5px : 1px;
+    border-color: root.checked ? Theme.accent : Theme.edge;
+}
+
+/// A style, and what a message looks like in it.
+component StyleChoice inherits Pressable {
+    in property <string> name;
+    in property <string> example;
+    in property <bool> checked;
+    in property <bool> last;
+    height: content.preferred-height;
+    gap: -4px;
+    radius: 12px;
+    accessible-role: radio-button;
+    accessible-label: root.name;
+    accessible-description: root.example;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    content := HorizontalLayout {
+        width: 100%;
+        padding: 14px; padding-top: 12px; padding-bottom: 13px;
+        spacing: 12px;
+        VerticalLayout { alignment: start; padding-top: 2px; Dot { checked: root.checked; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Plain { text: root.name; font-size: 14px; font-weight: 500; color: Theme.ink; }
+            Words { text: root.example; font-size: 13px; color: Theme.soft; line-height-factor: Theme.lines(1.45); }
+        }
+    }
+    if !root.last: Rectangle { x: 42px; y: parent.height - 1px; width: parent.width - 56px; height: 1px; background: Theme.line; }
+}
+
+export component StylesPane inherits Scroll {
+    Title {}
+    VerticalLayout { padding-left: 14px; padding-bottom: 12px; Note { text: "Styles change capitals and punctuation, never your words."; } }
+    Segments { label: "Kind of app"; options: Data.groups; chosen: Data.group; picked(i) => { Data.show-group(i); } }
+    Gap { tall: 14px; }
+    Group {
+        for style[i] in Data.styles: StyleChoice {
+            name: style.name; example: style.example; checked: i == Data.style; last: i == Data.styles.length - 1;
+            clicked => { Data.set-style(i); }
+        }
+    }
+    Above { text: "Apps"; }
+    if Data.group-apps.length > 0: Group {
+        for app[i] in Data.group-apps: Row {
+            title: app; last: i == Data.group-apps.length - 1;
+            Button { text: "Move…"; label: "Move " + app; clicked => { Data.choose-group(i); } }
+        }
+    }
+    VerticalLayout {
+        padding-top: Data.group-apps.length > 0 ? 8px : 0px; padding-left: 14px; padding-right: 14px;
+        Note { text: Data.usual-apps + " Apps are listed once you’ve dictated into them, and you can move them. Websites count as your browser."; }
+    }
+}
+
+export component PostPane inherits Scroll {
+    Title {}
+    Group {
+        Row { title: "Leave out filler words"; sub: "Um and uh, in English and Bangla"; Switch { label: "Leave out filler words"; checked: Data.fillers; toggled(on) => { Data.set-fillers(on); } } }
+        Row { title: "Leave out repeated words"; sub: "“The the” becomes “the”, in English"; Switch { label: "Leave out repeated words"; checked: Data.repeats; toggled(on) => { Data.set-repeats(on); } } }
+        Row { title: "Spoken commands"; sub: "Say “new line” or “new paragraph”, in English or Bangla"; last: true; Switch { label: "Spoken commands"; checked: Data.commands; toggled(on) => { Data.set-commands(on); } } }
+    }
+    VerticalLayout {
+        padding-top: 8px; padding-left: 14px; padding-right: 14px;
+        Note { text: "Yapadoo tidies your words before it types them. It never rewrites them."; }
+    }
+}
+
+export component Radio inherits Pressable {
     in property <string> text;
     in property <bool> checked;
     height: 44px;
@@ -147,7 +225,7 @@ component Radio inherits Pressable {
         spacing: 10px;
         VerticalLayout {
             alignment: center;
-            Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: root.checked ? 5px : 1px; border-color: root.checked ? Theme.accent : Theme.edge; }
+            Dot { checked: root.checked; }
         }
         Plain { text: root.text; font-size: 14px; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
     }

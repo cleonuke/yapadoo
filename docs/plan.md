@@ -3,15 +3,16 @@
 1. **Test and decide.** Done, except for testing with real microphone recordings.
 2. **Desktop app.** Hold a hotkey, speak, and the text is pasted into the active app, on Windows, Mac and Linux. Includes a language picker that downloads models on demand. The screens follow [docs/design](design/README.md).
 3. **Android.** A Kotlin app on the same core, in [apps/android](../apps/android/README.md). It is built and being tested.
-4. **Post-processing and styles, the update after 0.3.0.** Text is tidied before it is pasted, in a style that can differ for each app. See below.
+4. **Post-processing and styles, in 0.4.0.** Text is tidied before it is pasted, in a style that can differ for each app. See below.
 
 ## Post-processing and styles
 
-Planned, not built. The rules belong in `yapadoo-core`, so that every platform gets the same result. Everything is plain rules: no AI model, no download, no added wait, and it works offline. Yapadoo never rewrites what you said in other words.
+Built for 0.4.0. The rules are in `yapadoo-core` (`cleanup.rs` and `style.rs`), so that every platform gets the same result. Everything is plain rules: no AI model, no download, no added wait, and it works offline. Yapadoo never rewrites what you said in other words.
 
 **Cleanup.** A "Post-processing" page under Settings, with a switch for each part:
 
-- **Remove filler words.** "um" and "uh" are already removed in English. This adds repeated words ("the the") and a list for Bangla.
+- **Leave out filler words.** "um" and "uh", in English and Bangla.
+- **Leave out repeated words.** "the the" becomes "the", in English.
 - **Spoken commands.** Saying "new line" or "new paragraph" starts one. This must not change sentences that only mention the words.
 
 **Styles.** They change capitals and punctuation, never words:
@@ -34,7 +35,7 @@ The history keeps the text that was pasted, and learning from corrections must n
 
 - **Build new instead of forking Dictor.** Dictor only offers English and Russian.
 - **One Rust core** (`yapadoo-core`) for every platform. [Slint](https://slint.dev) for the desktop app, so that it has no browser inside, and Kotlin for Android.
-- **Cleanup only removes sounds that are never words** ("um", "uh"), and only in English, until the post-processing update. There is no AI rewriting.
+- **Cleanup only removes sounds that are never words** ("um", "uh"), and words repeated by accident. There is no AI rewriting.
 - **Only download what the user picks.** On first run the user chooses their languages, and the app downloads just those models, plus the shared language detector (4 MB). The detector stays off while only one language is chosen. They can add or remove languages later.
 - **Language detection** uses TinyASR's `tinylid`, limited to the languages the user has chosen. Between English and Bangla, the Bangla model decides instead: it writes English in Latin letters or not at all. On 200 clips of Indian-accented English, `tinylid` took 34 for Bangla, and this takes 4. A hotkey for each language stays available as an override.
 - **The text appears when you let go of the key,** not while you speak. Until then an icon shows that Yapadoo is listening.

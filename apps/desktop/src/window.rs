@@ -3,6 +3,7 @@
 mod languages;
 mod past;
 mod record;
+mod styles;
 
 pub use languages::{bytes_left, downloading, shared_bytes_left};
 pub use record::readable;
@@ -61,6 +62,7 @@ pub struct Ui {
     pub setup: Setup,
     pub models: Models,
     past: past::Past,
+    styles: styles::Styles,
     languages: languages::Languages,
     recorder: Option<record::Recorder>,
     key_error: String,
@@ -73,6 +75,7 @@ pub struct Ui {
 pub struct Models {
     levels: Rc<VecModel<LevelRow>>,
     favorites: Rc<VecModel<Counted>>,
+    group_apps: Rc<VecModel<SharedString>>,
     days: Rc<VecModel<ui::DayBar>>,
     dictations: Rc<VecModel<ui::Dictation>>,
     words: Rc<VecModel<SharedString>>,
@@ -217,6 +220,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
     let models = Models {
         levels: list(),
         favorites: list(),
+        group_apps: list(),
         days: list(),
         dictations: list(),
         words: list(),
@@ -230,6 +234,9 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
     let data = main.global::<Data>();
     data.set_all_levels(ModelRc::from(models.levels.clone()));
     data.set_favorites(ModelRc::from(models.favorites.clone()));
+    data.set_group_apps(ModelRc::from(models.group_apps.clone()));
+    data.set_groups(ModelRc::new(VecModel::from(styles::groups())));
+    data.set_styles(ModelRc::new(VecModel::from(styles::choices())));
     data.set_days(ModelRc::from(models.days.clone()));
     data.set_dictations(ModelRc::from(models.dictations.clone()));
     data.set_words(ModelRc::from(models.words.clone()));
@@ -314,6 +321,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
         offer: None,
         models,
         past: past::Past::default(),
+        styles: styles::Styles::default(),
         languages: languages::Languages::default(),
         recorder: None,
         key_error: String::new(),
@@ -452,11 +460,15 @@ fn connect(data: &Data) {
         on_practice_edited => fill_practice();
         on_finish_setup => finish_setup();
         on_erase => erase();
+        on_show_group => show_group(i);
+        on_set_style => set_style(i);
+        on_choose_group => choose_group(i);
+        on_move_to => move_to(i);
     }
     macro_rules! set {
-        ($($event:ident => $setting:ident;)*) => {
+        ($($event:ident => $($setting:ident).+;)*) => {
             $(data.$event(|on| {
-                now(|ui| ui.change(|settings| settings.$setting = on));
+                now(|ui| ui.change(|settings| settings.$($setting).+ = on));
             });)*
         };
     }
@@ -466,6 +478,9 @@ fn connect(data: &Data) {
         on_set_levels => levels;
         on_set_check_updates => check_updates;
         on_set_toggle => toggle;
+        on_set_fillers => post.fillers;
+        on_set_repeats => post.repeats;
+        on_set_commands => post.commands;
     }
     data.on_quit(crate::quit);
     data.on_ask_access(permissions::request_accessibility);
@@ -603,6 +618,8 @@ impl Ui {
             "Progress" => self.fill_progress(),
             "History" => self.fill_history(),
             "Dictionary" => self.fill_words(),
+            "Styles" => self.fill_styles(),
+            "Post-processing" => self.fill_post(),
             "Settings" | "About" => self.fill_general(),
             "Languages" => self.fill_languages(),
             _ => self.fill_keys(),
@@ -757,6 +774,7 @@ impl Ui {
     }
 
     fn fill_general(&self) {
+        self.fill_style_summaries();
         let settings = self.app.settings().clone();
         let data = self.data();
         data.set_start_at_login(login::is_on());

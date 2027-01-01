@@ -19,16 +19,17 @@ export struct Learned { meant: string, why: string, heard: string }
 export struct Chosen { name: string, detail: string, english: string }
 export struct Offered { name: string, detail: string, ticked: bool }
 export struct KeyRow { title: string, keys: string, label: string }
+export struct Styled { name: string, example: string }
 export struct Missing { title: string, why: string }
 
-export enum Dialog { none, levels, share, clear, turn-off, languages, erase }
+export enum Dialog { none, levels, share, clear, turn-off, languages, erase, move }
 
 export global Data {
     in property <string> version;
     in property <bool> all-set;
     in-out property <string> pane: "Home";
     /// Which part of the sidebar the pane belongs to.
-    out property <string> section: pane == "Languages" || pane == "Keys" || pane == "History" ? "Settings" : pane;
+    out property <string> section: pane == "Languages" || pane == "Keys" || pane == "History" || pane == "Styles" || pane == "Post-processing" ? "Settings" : pane;
     callback go(string);
     callback drag();
 
@@ -110,6 +111,29 @@ export global Data {
     callback quit();
     /// Deletes everything Yapadoo saved on this computer.
     callback erase();
+
+    // Styles and Post-processing
+    in property <string> style-summary;
+    in property <string> post-summary;
+    in property <[string]> groups;
+    /// The group on show.
+    in property <int> group;
+    in property <[Styled]> styles;
+    in property <int> style;
+    /// Apps that belong there without the user doing anything.
+    in property <string> usual-apps;
+    in property <[string]> group-apps;
+    in property <string> moving;
+    in property <bool> fillers;
+    in property <bool> repeats;
+    in property <bool> commands;
+    callback show-group(int);
+    callback set-style(int);
+    callback choose-group(int);
+    callback move-to(int);
+    callback set-fillers(bool);
+    callback set-repeats(bool);
+    callback set-commands(bool);
 
     // Languages
     in property <[Chosen]> languages;

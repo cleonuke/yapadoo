@@ -4,6 +4,7 @@
 
 mod audio;
 mod dictation;
+mod front;
 mod insert;
 mod keys;
 mod local;

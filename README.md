@@ -44,6 +44,8 @@ Most people talk much faster than they type. Dictation apps that make use of tha
 | **Learns from you** | Fix a word it got wrong in the history, and it remembers. |
 | **Private** | It goes online only to download languages and look for new versions. Your voice and your words stay with you. |
 | **Dictionary** | Add names and terms it should listen for. |
+| **A style for each app** | Formal in email, casual in chats. It changes capitals and punctuation, never your words. |
+| **Tidies up** | Leaves out “um” and repeated words, and starts a new line when you say “new line”. |
 | **A history you control** | Search it, copy from it, delete it or turn it off. |
 | **Levels** | Start as a Whisper, become a Yapper, and reach Yapadoo at 500,000 words. |
 

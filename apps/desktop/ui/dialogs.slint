@@ -1,5 +1,6 @@
 import { Theme, System } from "theme.slint";
 import { Line, Words, Button, Kind, Check, Scroll, Logo } from "widgets.slint";
+import { Radio } from "settings.slint";
 import { Data, Dialog } from "data.slint";
 
 component Written inherits Text {
@@ -119,6 +120,13 @@ export component Dialogs inherits Rectangle {
                 if !root.win: Button { text: "Keep Them"; kind: Kind.primary; clicked => { Data.close(); Data.turn-off-history(false); } }
                 if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
             }
+        }
+        if Data.dialog == Dialog.move: Sheet {
+            title: Data.moving; width: 300px; height: self.preferred-height;
+            Explanation { text: "Which apps does it belong with?"; }
+            Rectangle { height: 6px; }
+            for group[i] in Data.groups: Radio { text: group; checked: i == Data.group; clicked => { Data.move-to(i); } }
+            Buttons { Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } } }
         }
         if Data.dialog == Dialog.erase: Sheet {
             title: Theme.cased("Delete All Your Files?", "Delete all your files?"); width: 380px; height: self.preferred-height;

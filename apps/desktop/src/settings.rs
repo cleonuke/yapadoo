@@ -5,6 +5,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use yapadoo_core::languages::{code_for_locale, language};
+use yapadoo_core::style::PostProcessing;
 use yapadoo_store::write_json;
 
 /// Keys that are easy to hold and that apps rarely use on their own. Linux can't listen for keys like that.
@@ -50,6 +51,8 @@ pub struct Settings {
     /// Whether the icon is in the menu bar or taskbar.
     pub tray: bool,
     pub look: Look,
+    /// How to tidy the text, and the style for each app.
+    pub post: PostProcessing,
     /// Whether to look for a new version once a day.
     pub check_updates: bool,
 }
@@ -70,6 +73,7 @@ impl Default for Settings {
             sounds: true,
             tray: true,
             look: Look::System,
+            post: PostProcessing::default(),
             check_updates: true,
         }
     }

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::detect::{AutoDictation, Detector};
 use crate::languages::{DETECTOR_FILE, VAD_FILE, language};
-use crate::{Dictation, Engine, Words};
+use crate::{Dictation, Engine, Transcript, Words};
 
 /// The models for the chosen languages.
 pub struct Loaded {
@@ -100,12 +100,12 @@ impl Active<'_> {
     }
 
     /// Returns the language, whether it is sure, and the text.
-    pub fn finish(self) -> Result<(String, bool, String), String> {
+    pub fn finish(self) -> Result<(String, bool, Transcript), String> {
         match self {
-            Self::Fixed(code, dictation) => Ok((code.into(), true, dictation.finish().clean)),
+            Self::Fixed(code, dictation) => Ok((code.into(), true, dictation.finish())),
             Self::Detecting(dictation) => {
                 let (code, sure, transcript) = dictation.finish()?;
-                Ok((code.into(), sure, transcript.clean))
+                Ok((code.into(), sure, transcript))
             }
         }
     }

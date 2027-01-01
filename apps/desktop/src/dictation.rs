@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
+use yapadoo_core::Transcript;
 use yapadoo_core::languages::language;
 use yapadoo_core::learn;
 use yapadoo_core::loaded::Loaded;
@@ -16,7 +17,7 @@ use crate::overlay::{self, Action, Notice};
 use crate::permissions::{self, Permission};
 use crate::sound::{self, Sound};
 use crate::ui::Listening;
-use crate::{App, cased, keys, tray, window};
+use crate::{App, cased, change_settings, keys, tray, window};
 
 /// People let go of the key while still finishing the last word.
 const TAIL: Duration = Duration::from_millis(200);
@@ -112,7 +113,7 @@ enum Outcome {
 
 struct Heard {
     language: String,
-    text: String,
+    transcript: Transcript,
     samples: Vec<f32>,
     /// Another language it may have been, if there was too little speech to be sure.
     or: Option<String>,
@@ -188,17 +189,33 @@ fn listen(
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
-                let (language, sure, text) = active.finish()?;
+                let (language, sure, transcript) = active.finish()?;
                 let or = loaded.codes.iter().find(|code| !sure && **code != language).cloned();
                 return Ok(Outcome::Heard(Heard {
-                    text: learn::apply(&lessons, &text, &language),
                     language,
+                    transcript,
                     samples: kept,
                     or,
                 }));
             }
         }
     }
+}
+
+/// The text to paste: what was heard, corrected and in the style for the app it goes to.
+fn tidy(app: &App, transcript: &Transcript, language: &str, target: &Target) -> String {
+    let settings = app.settings().clone();
+    let lessons = app.lessons.all();
+    let post = &settings.post;
+    let heard = if post.fillers { &transcript.clean } else { &transcript.raw };
+    let names: Vec<String> = settings
+        .words
+        .iter()
+        .chain(lessons.iter().map(|lesson| &lesson.meant))
+        .cloned()
+        .collect();
+    let front = target.app.as_ref().map(|front| front.id.as_str());
+    post.apply(&learn::apply(&lessons, heard, language), language, front, &names)
 }
 
 fn describe(problem: Problem) -> Notice {
@@ -211,9 +228,17 @@ fn describe(problem: Problem) -> Notice {
 
 /// Counts, saves and types what was heard. An error is something to tell the user, even if all went well.
 fn finish(app: &App, heard: Heard, target: Target, last: &mut Option<Last>) -> Result<(), Notice> {
-    let text = heard.text;
+    let text = tidy(app, &heard.transcript, &heard.language, &target);
     if text.is_empty() {
         return Err(Notice::new("Didn’t hear anything"));
+    }
+    if let Some(front) = &target.app
+        && app.settings().post.clone().used(&front.id, &front.name)
+        && let Err(error) = change_settings(app, |settings| {
+            settings.post.used(&front.id, &front.name);
+        })
+    {
+        eprintln!("settings: {error}");
     }
     // Before pasting, so that the text isn't lost if that goes wrong.
     let level = record(app, &text, &heard.language);
@@ -244,8 +269,8 @@ fn redo(app: &App, loaded: &Loaded, previous: Last, code: &str) -> Result<(), No
     let engines = loaded.engines();
     let mut active = loaded.dictate(&engines, Some(code), &words)?;
     active.push(&previous.samples)?;
-    let (.., text) = active.finish()?;
-    let text = learn::apply(&lessons, &text, code);
+    let (.., transcript) = active.finish()?;
+    let text = tidy(app, &transcript, code, &previous.target);
     if text.is_empty() {
         return Err(Notice::new(format!("Didn’t hear any {}", native(code))));
     }
@@ -279,6 +304,10 @@ fn native(code: &str) -> &str {
 
 /// Adds the text to the history and word count. Returns the news if a new level was reached just now.
 fn record(app: &App, text: &str, language: &str) -> Option<Notice> {
+    // "New line" alone.
+    if text.trim().is_empty() {
+        return None;
+    }
     let state = app;
     let settings = state.settings().clone();
     let level = state.history.add(text, language, settings.keep_history).unwrap_or_else(|error| {
@@ -309,7 +338,11 @@ fn level_news(name: &str) -> String {
 
 /// Ends with a space, so that the next dictation doesn't run into this one.
 fn with_space(text: &str, language: &str) -> String {
-    if has_spaces(language) { format!("{text} ") } else { text.into() }
+    if has_spaces(language) && !text.ends_with('\n') {
+        format!("{text} ")
+    } else {
+        text.into()
+    }
 }
 
 #[cfg(test)]
@@ -319,6 +352,7 @@ mod tests {
     #[test]
     fn separates_dictations_with_a_space_where_the_language_uses_them() {
         assert_eq!(with_space("Hello.", "en"), "Hello. ");
+        assert_eq!(with_space("Hello.\n", "en"), "Hello.\n");
         assert_eq!(with_space("こんにちは。", "ja"), "こんにちは。");
     }
 }
