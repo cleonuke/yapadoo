@@ -71,8 +71,8 @@ Most people talk much faster than they type. Dictation apps that make use of tha
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/words-dark.png" />
-        <img src="docs/images/words-light.png" alt="The Dictionary screen, with names to listen for and words learned from corrections" />
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/dictionary-dark.png" />
+        <img src="docs/images/dictionary-light.png" alt="The Dictionary screen, with names to listen for and words learned from corrections" />
       </picture>
     </td>
     <td width="50%">
