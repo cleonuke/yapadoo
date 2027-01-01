@@ -1,5 +1,5 @@
 import { Theme, System, Look } from "theme.slint";
-import { Line, Words, Note, Heading, Button, Kind, KeyCap, Switch, Check, Input, Area, Group, Row, Scroll, Logo, Pressable } from "widgets.slint";
+import { Plain, Line, Words, Note, Heading, Button, Kind, KeyCap, Switch, Check, Input, Area, Group, Row, Scroll, Logo, Pressable } from "widgets.slint";
 import { Data, Dialog } from "data.slint";
 
 component Gap { in property <length> tall; height: root.tall; vertical-stretch: 0; }
@@ -114,6 +114,7 @@ export component HistoryPane inherits Scroll {
                     alignment: center;
                     horizontal-stretch: 1;
                     TextInput {
+                        letter-spacing: Theme.spacing(self.text, self.font-size);
                         text: entry.text;
                         read-only: true;
                         text-cursor-width: 0px;
@@ -214,7 +215,7 @@ component Segments inherits Rectangle {
             accessible-action-default => { self.clicked(); }
             clicked => { root.picked(i); }
             Rectangle { border-radius: 5px; background: i == root.chosen ? Theme.segment : transparent; }
-            inner := HorizontalLayout { padding-left: 13px; padding-right: 13px; Text { text: option; font-size: 13px; color: Theme.ink; vertical-alignment: center; } }
+            inner := HorizontalLayout { padding-left: 13px; padding-right: 13px; Plain { text: option; font-size: 13px; color: Theme.ink; vertical-alignment: center; } }
         }
     }
 }
@@ -236,7 +237,7 @@ component Choice inherits Pressable {
         reject
     }
     Rectangle { border-radius: 7px; border-width: 1px; border-color: Theme.edge; background: Theme.group; }
-    Text { x: 12px; text: root.options[root.chosen]; font-size: 14px; color: Theme.ink; vertical-alignment: center; height: 100%; }
+    Plain { x: 12px; text: root.options[root.chosen]; font-size: 14px; color: Theme.ink; vertical-alignment: center; height: 100%; }
     Path {
         x: parent.width - 22px; y: 12px; width: 10px; height: 6px;
         viewbox-width: 10; viewbox-height: 6;
@@ -255,7 +256,7 @@ component Choice inherits Pressable {
                     height: 32px;
                     border-radius: 5px;
                     background: over.has-hover ? Theme.tint : transparent;
-                    Text { x: 8px; text: option; font-size: 14px; font-weight: i == root.chosen ? 600 : 400; color: Theme.ink; vertical-alignment: center; height: 100%; }
+                    Plain { x: 8px; text: option; font-size: 14px; font-weight: i == root.chosen ? 600 : 400; color: Theme.ink; vertical-alignment: center; height: 100%; }
                     over := TouchArea { clicked => { root.picked(i); } }
                 }
             }
@@ -379,7 +380,7 @@ component Radio inherits Pressable {
             alignment: center;
             Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: root.checked ? 5px : 1px; border-color: root.checked ? Theme.accent : Theme.edge; }
         }
-        Text { text: root.text; font-size: 14px; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+        Plain { text: root.text; font-size: 14px; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
     }
 }
 

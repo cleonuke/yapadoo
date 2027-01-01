@@ -9,6 +9,11 @@ export global Theme {
     in property <Look> look;
     /// How tall a line of the system's font is, compared to its size.
     in property <float> natural-line: 1.21;
+    /// Whether letters need more room. Slint uses the Mac's font as Apple made it for large text, without the spacing that
+    /// Apple adds to small text.
+    in property <bool> narrow;
+    /// Whether the letters of a text are connected or otherwise have to stay as they are, such as Bangla ones.
+    pure callback connected(string) -> bool;
     out property <bool> dark: look == Look.dark || (look == Look.system && Palette.color-scheme == ColorScheme.dark);
 
     out property <color> page: dark ? #000000 : #ffffff;
@@ -29,6 +34,9 @@ export global Theme {
     out property <color> lilac: #cdb8ff;
     out property <color> plum: #2b1259;
 
+    public pure function spacing(text: string, size: length) -> length {
+        narrow && !connected(text) ? max(0px, 0.8px - (size - 13px) * 0.033) : 0px
+    }
     /// Turns a line height as in CSS into what Slint wants.
     public pure function lines(height: float) -> float { height / natural-line }
     /// Labels are written like Mac and GNOME ones. Windows only capitalizes the first word.

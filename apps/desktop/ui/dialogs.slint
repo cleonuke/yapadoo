@@ -6,6 +6,8 @@ component Written inherits Text {
     in property <length> baseline;
     y: root.baseline - self.ascent-guess;
     property <length> ascent-guess: self.preferred-height * 0.79;
+    in property <length> unit;
+    letter-spacing: Theme.spacing(self.text, self.font-size / self.unit * 1px) * (self.unit / 1px);
     color: Theme.plum;
     overflow: elide;
 }
@@ -24,9 +26,9 @@ export component Card inherits Rectangle {
     accessible-role: image;
     accessible-label: root.name + ", " + root.words;
     Logo { x: 20 * root.unit; y: 20 * root.unit; width: 344 * 0.2122 * root.unit; ink: Theme.plum; }
-    Written { x: root.left; width: 211 * root.unit; baseline: root.top; text: root.name; font-size: 26 * root.unit; font-weight: 600; }
-    Written { x: root.left; width: 211 * root.unit; baseline: root.top + 22 * root.unit; text: root.words; font-size: 14 * root.unit; }
-    if root.favorites != "": Written { x: root.left; width: 211 * root.unit; baseline: root.top + 50 * root.unit; text: root.favorites; font-size: 14 * root.unit; }
+    Written { unit: root.unit; x: root.left; width: 211 * root.unit; baseline: root.top; text: root.name; font-size: 26 * root.unit; font-weight: 600; }
+    Written { unit: root.unit; x: root.left; width: 211 * root.unit; baseline: root.top + 22 * root.unit; text: root.words; font-size: 14 * root.unit; }
+    if root.favorites != "": Written { unit: root.unit; x: root.left; width: 211 * root.unit; baseline: root.top + 50 * root.unit; text: root.favorites; font-size: 14 * root.unit; }
 }
 
 component Sheet inherits Rectangle {

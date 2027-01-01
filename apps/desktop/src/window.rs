@@ -7,13 +7,14 @@ mod record;
 pub use languages::{bytes_left, downloading, shared_bytes_left};
 pub use record::readable;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use chrono::Local;
 use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use slint::winit_030::winit::window::Theme as WindowTheme;
 use slint::winit_030::{EventResult, WinitWindowAccessor as _};
 use slint::{CloseRequestResponse, ComponentHandle as _, Model as _, ModelRc, SharedString, Timer, TimerMode, VecModel};
@@ -37,6 +38,8 @@ pub static IS_OPEN: AtomicBool = AtomicBool::new(false);
 thread_local! {
     static UI: RefCell<Option<Ui>> = const { RefCell::new(None) };
     static NEXT_IS_OVERLAY: RefCell<bool> = const { RefCell::new(false) };
+    /// Whether the Mac's Command key is held, and nothing else.
+    static COMMAND: Cell<bool> = const { Cell::new(false) };
 }
 
 /// What an updater row says while something is going on, or after it failed.
@@ -201,6 +204,11 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
         System::Linux
     });
 
+    for theme in [main.global::<Theme>(), overlay.global::<Theme>()] {
+        theme.set_narrow(cfg!(target_os = "macos"));
+        theme.on_connected(|text| is_connected(&text));
+    }
+
     let models = Models {
         levels: list(),
         favorites: list(),
@@ -240,7 +248,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
         sys::show_in_dock(false);
         CloseRequestResponse::HideWindow
     });
-    main.window().on_winit_window_event(|_, event| match event {
+    main.window().on_winit_window_event(|window, event| match event {
         WindowEvent::Focused(true) => {
             // The user may come back from the system's settings, or from another day.
             Timer::single_shot(Duration::from_millis(100), || {
@@ -253,7 +261,18 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
             EventResult::Propagate
         }
         WindowEvent::KeyboardInput { event, .. } if now(|ui| ui.record_event(event)) == Some(true) => EventResult::PreventDefault,
+        // Mac apps close their windows with this. The menu bar would do it, but it only has the app's own menu.
+        WindowEvent::KeyboardInput { event, .. }
+            if cfg!(target_os = "macos")
+                && COMMAND.get()
+                && event.state.is_pressed()
+                && event.physical_key == PhysicalKey::Code(KeyCode::KeyW) =>
+        {
+            window.dispatch_event(slint::platform::WindowEvent::CloseRequested);
+            EventResult::PreventDefault
+        }
         WindowEvent::ModifiersChanged(modifiers) => {
+            COMMAND.set(modifiers.state() == ModifiersState::SUPER);
             now(|ui| {
                 if let Some(recorder) = &mut ui.recorder {
                     recorder.held = modifiers.state();
@@ -299,10 +318,38 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
     slint::invoke_from_event_loop(|| {
         now(|ui| {
             let _ = ui.overlay.show();
-            ui.overlay.window().with_winit_window(sys::hide_overlay);
         });
+        put_overlay_away();
     })
     .map_err(|e| slint::PlatformError::Other(e.to_string()))
+}
+
+/// Hides the overlay's window as soon as it exists, which can be a moment after it's shown.
+fn put_overlay_away() {
+    let hidden = now(|ui| ui.overlay.window().with_winit_window(sys::hide_overlay).is_some());
+    if hidden != Some(true) {
+        Timer::single_shot(Duration::from_millis(20), put_overlay_away);
+    }
+}
+
+/// Whether the letters of a text are connected or stacked, or have their own spacing. More room between them would show.
+fn is_connected(text: &str) -> bool {
+    text.chars()
+        .any(|letter| !matches!(letter, '\0'..'\u{590}' | '\u{1e00}'..'\u{3000}'))
+}
+
+#[test]
+fn only_plain_letters_get_more_room() {
+    assert!(
+        ["English", "Tiếng Việt", "Русский", "Yapadoo’s “own”…"]
+            .iter()
+            .all(|text| !is_connected(text))
+    );
+    assert!(
+        ["বাংলা", "I said আমি", "العربية", "हिन्दी", "日本語"]
+            .iter()
+            .all(|text| is_connected(text))
+    );
 }
 
 /// Many computers have no good font for Bangla, so it comes with the app.

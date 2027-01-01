@@ -1,7 +1,12 @@
 import { Theme, System } from "theme.slint";
 
 /// One line of text, as tall as a line is in the design.
-export component Line inherits Text {
+/// Every text is one of these, or has the same spacing.
+export component Plain inherits Text {
+    letter-spacing: Theme.spacing(self.text, self.font-size);
+}
+
+export component Line inherits Plain {
     color: Theme.ink;
     font-size: 14px;
     height: root.font-size * 1.4;
@@ -10,7 +15,7 @@ export component Line inherits Text {
 }
 
 /// Text that wraps.
-export component Words inherits Text {
+export component Words inherits Plain {
     color: Theme.ink;
     font-size: 14px;
     wrap: word-wrap;
@@ -104,7 +109,7 @@ export component Button inherits Pressable {
     content := HorizontalLayout {
         padding-left: root.bare ? 4px : root.kind == Kind.primary ? 14px : 12px;
         padding-right: self.padding-left;
-        Text {
+        Plain {
             text: root.text;
             font-size: 14px;
             font-weight: root.kind == Kind.primary || root.kind == Kind.strong ? 500 : 400;
@@ -138,7 +143,7 @@ export component KeyCap inherits Pressable {
         background: Theme.key;
         content := HorizontalLayout {
             padding-left: 12px; padding-right: 12px;
-            Text {
+            Plain {
                 text: root.text;
                 font-size: root.size;
                 color: Theme.ink;
@@ -220,8 +225,8 @@ export component Check inherits Pressable {
                 }
             }
         }
-        Text { text: root.text; font-size: root.size; color: Theme.ink; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        if root.detail != "": Text { text: root.detail; font-size: 13px; color: Theme.soft; vertical-alignment: center; }
+        Plain { text: root.text; font-size: root.size; color: Theme.ink; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if root.detail != "": Plain { text: root.detail; font-size: 13px; color: Theme.soft; vertical-alignment: center; }
     }
     if root.underlined: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
 }
@@ -246,8 +251,9 @@ export component Input inherits Rectangle {
     Rectangle {
         x: 11px; width: parent.width - 22px;
         clip: true;
-        if input.text == "" && input.preedit-text == "": Text { x: 0; text: root.placeholder; font-size: 14px; color: Theme.soft; vertical-alignment: center; height: 100%; }
+        if input.text == "" && input.preedit-text == "": Plain { x: 0; text: root.placeholder; font-size: 14px; color: Theme.soft; vertical-alignment: center; height: 100%; }
         input := TextInput {
+            letter-spacing: Theme.spacing(self.text, self.font-size);
             x: min(0px, max(parent.width - self.width, parent.width - self.cursor-x - 8px));
             width: max(parent.width, self.preferred-width);
             height: 100%;
@@ -296,6 +302,7 @@ export component Area inherits Rectangle {
         content-height: max(self.height, input.preferred-height);
         if input.text == "" && input.preedit-text == "": Words { x: 0; y: 0; width: flick.width; text: root.placeholder; font-size: root.size; color: Theme.soft; }
         input := TextInput {
+            letter-spacing: Theme.spacing(self.text, self.font-size);
             x: 0; y: 0;
             width: flick.width;
             height: flick.content-height;

@@ -3,7 +3,7 @@ import "fonts/HindSiliguri-500.ttf";
 import "fonts/HindSiliguri-600.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, System, Look } from "theme.slint";
-import { Logo, ListeningIcon, Listening, Button, Kind, Pressable } from "widgets.slint";
+import { Plain, Logo, ListeningIcon, Listening, Button, Kind, Pressable } from "widgets.slint";
 import { Data, Dialog, Counted, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing } from "data.slint";
 import { ProgressPane, HistoryPane, WordsPane, GeneralPane, AboutPane, LanguagesPane, KeysPane } from "panes.slint";
 import { Setup } from "setup.slint";
@@ -30,7 +30,7 @@ component Tab inherits Pressable {
         commands: root.icon;
         stroke: Theme.ink; stroke-width: 1.3px; stroke-line-cap: round;
     }
-    Text { x: 35px; height: 100%; text: root.name; font-size: 14px; color: Theme.ink; vertical-alignment: center; }
+    Plain { x: 35px; height: 100%; text: root.name; font-size: 14px; color: Theme.ink; vertical-alignment: center; }
 }
 
 export component MainWindow inherits Window {
@@ -44,7 +44,7 @@ export component MainWindow inherits Window {
     default-font-size: 14px;
     /// How tall a line of the system's font is, compared to its size.
     out property <float> natural-line: probe.preferred-height / 100px;
-    probe := Text { visible: false; font-size: 100px; text: "x"; }
+    probe := Plain { visible: false; font-size: 100px; text: "x"; }
 
     if !Data.all-set: Setup { width: 100%; height: 100%; }
     if Data.all-set: HorizontalLayout {
@@ -128,7 +128,7 @@ export component Overlay inherits Window {
             padding-left: 17px; padding-right: 17px;
             spacing: 12px;
             if root.cheerful: VerticalLayout { alignment: center; Logo { width: 21px; } }
-            Text { text: root.notice; color: #f3f3f3; vertical-alignment: center; }
+            Plain { text: root.notice; color: #f3f3f3; vertical-alignment: center; }
             if root.action != "": TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.act(); }
@@ -136,7 +136,7 @@ export component Overlay inherits Window {
                 accessible-label: root.action;
                 accessible-action-default => { root.act(); }
                 min-width: label.preferred-width;
-                label := Text { text: root.action; color: Theme.lilac; font-weight: 600; height: 100%; vertical-alignment: center; }
+                label := Plain { text: root.action; color: Theme.lilac; font-weight: 600; height: 100%; vertical-alignment: center; }
             }
         }
     }
@@ -166,7 +166,8 @@ export component Tray inherits SystemTrayIcon {
     callback open(string);
     callback quit();
     tooltip: "Yapadoo";
-    title: "Yapadoo";
+    // A Mac would write it next to the icon.
+    title: root.mac ? "" : "Yapadoo";
     // On a Mac, any click opens the menu.
     clicked => { if !root.mac { root.open("Progress"); } }
     icon: !root.mac ? @image-url("../icons/32x32.png") : Palette.color-scheme == ColorScheme.dark ? @image-url("../icons/tray-light.png") : @image-url("../icons/tray.png");
