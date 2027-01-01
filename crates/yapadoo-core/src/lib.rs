@@ -7,6 +7,7 @@ pub mod learn;
 pub mod loaded;
 mod loudness;
 pub mod progress;
+pub mod style;
 
 use std::path::Path;
 use tinyasr::{DEFAULT_BEAM, Models, Transcription, Word};
