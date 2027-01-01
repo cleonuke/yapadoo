@@ -79,6 +79,26 @@ impl Pack {
     }
 }
 
+/// Our code for a system locale such as "bn_BD", if we have the language.
+pub fn code_for_locale(locale: &str) -> Option<&'static str> {
+    let mut parts = locale.split(['-', '_']);
+    let tag = parts.next()?.to_lowercase();
+    let traditional = parts.any(|p| ["Hant", "TW", "HK", "MO"].contains(&p));
+    let wanted = match tag.as_str() {
+        "zh" if traditional => "zh-Hant",
+        "zh" => "zh-Hans",
+        "nb" | "no" => "no-Bokmål",
+        "nn" => "no-Nynorsk",
+        "ckb" => "ku-Sorani",
+        tag => tag,
+    };
+    let prefix = format!("{wanted}-");
+    LANGUAGES
+        .iter()
+        .map(|l| l.code)
+        .find(|code| *code == wanted || code.starts_with(&prefix))
+}
+
 /// Sorted by name, for showing in a list.
 pub const LANGUAGES: &[Language] = &[
     Language {
@@ -742,6 +762,21 @@ pub const PACKS: &[Pack] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn understands_system_locales() {
+        for (locale, code) in [
+            ("en-US", Some("en")),
+            ("bn_BD", Some("bn")),
+            ("zh-Hant-HK", Some("zh-Hant")),
+            ("zh-CN", Some("zh-Hans")),
+            ("nb-NO", Some("no-Bokmål")),
+            ("uz", Some("uz-Cyrl")),
+            ("C", None),
+        ] {
+            assert_eq!(code_for_locale(locale), code, "{locale}");
+        }
+    }
 
     #[test]
     fn every_language_has_a_pack_and_every_pack_a_language() {

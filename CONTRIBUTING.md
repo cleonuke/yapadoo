@@ -22,6 +22,8 @@ Nobody can push to `main` directly.
 |---|---|
 | `crates/yapadoo-core` | Recognizing speech, detecting the language, cleaning up the text, counting words |
 | `crates/yapadoo-cli` | A command line tool for trying the core |
+| `crates/yapadoo-store` | History, word counts and learned words on the device |
+| `crates/yapadoo-android`, `apps/android` | The [Android app](apps/android/README.md) |
 | `apps/desktop/src` | The app: keys, microphone, pasting, history, settings |
 | `apps/desktop/ui` | The windows, in [Slint](https://slint.dev) |
 | `docs/design` | The approved design. Follow it for anything people see |
@@ -76,6 +78,7 @@ For maintainers:
 Installed apps find the new version by themselves, once this is set up under **Settings → Secrets and variables → Actions**:
 
 - **A key that signs updates.** Create it once with `npx @tauri-apps/cli@2 signer generate --ci -w yapadoo.key`, whose signatures the updater understands. The contents of `yapadoo.key` become the secret `UPDATE_PRIVATE_KEY`, and those of `yapadoo.key.pub` the variable `UPDATE_PUBLIC_KEY`. Keep a safe copy of `yapadoo.key`: without it, installed apps can't be updated anymore. Never commit it.
+- **A key that signs the Android app.** Create it once with `keytool -genkeypair -keystore yapadoo.keystore -alias yapadoo -keyalg RSA -keysize 4096 -validity 20000 -dname CN=Yapadoo`. The output of `base64 yapadoo.keystore` becomes the secret `ANDROID_KEYSTORE`, and its password the secret `ANDROID_KEYSTORE_PASSWORD`. Keep a safe copy of both: Android only updates an app that has the same signature. Set the new version in `apps/android/app/build.gradle.kts` too.
 - **A public place for the files.** If this repository is public, releases go here. If it's private, create a public repository with at least a README, and put its name, such as `someone/yapadoo-downloads`, in the variable `DOWNLOADS_REPO`. Publishing there needs the secret `DOWNLOADS_TOKEN`, a fine-grained token that can write the contents of that repository only.
 
 Apps built before this was set up have to be replaced by hand once.

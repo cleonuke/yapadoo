@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"The windows receive events and can be dragged by their title. Everything else goes through Yapadoo's own commands.","local":true,"windows":["main","overlay"],"permissions":["core:event:default","core:window:allow-start-dragging","core:window:allow-internal-toggle-maximize"]}}

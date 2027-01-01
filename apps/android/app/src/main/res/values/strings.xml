@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yapadoo</string>
+    <string name="service_summary">Talk instead of typing, in any app</string>
+    <string name="service_description">Shows a button above the keyboard when you’re in a text box. Tap it and talk, and Yapadoo types your words there.\n\nYapadoo only looks for the text box you’re in and what is just before the cursor. Nothing you say or type leaves your phone.</string>
+</resources>

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/yapadoo-core", "crates/yapadoo-cli", "apps/desktop"]
+members = ["crates/yapadoo-core", "crates/yapadoo-cli", "crates/yapadoo-store", "crates/yapadoo-android", "apps/desktop"]
 exclude = ["vendor/tinyasr"]
 
 [workspace.package]
