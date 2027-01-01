@@ -5,9 +5,13 @@ use slint::winit_030::winit::window::{Window, WindowAttributes};
 /// How far the overlay is from the bottom of the screen.
 const MARGIN: f64 = 24.0;
 
+/// Left, top, width and height.
+#[cfg(not(target_os = "macos"))]
+type Area = (f64, f64, f64, f64);
+
 /// Where a window of this size goes: centered at the bottom of an area. All in pixels.
 #[cfg(not(target_os = "macos"))]
-fn bottom(window: &Window, (left, top, width, height): (f64, f64, f64, f64), scale: f64) {
+fn bottom(window: &Window, (left, top, width, height): Area, scale: f64) {
     use slint::winit_030::winit::dpi::PhysicalPosition;
     let size = window.outer_size();
     let x = left + (width - f64::from(size.width)) / 2.0;
@@ -67,7 +71,7 @@ mod system {
     }
 
     /// Where the pointer is, and the part of the screen that panels leave free.
-    fn ask() -> Option<((f64, f64), (f64, f64, f64, f64))> {
+    fn ask() -> Option<((f64, f64), Area)> {
         static X11: LazyLock<Option<(RustConnection, usize)>> = LazyLock::new(|| x11rb::connect(None).ok());
         let (x11, screen) = X11.as_ref()?;
         let screen = &x11.setup().roots[*screen];

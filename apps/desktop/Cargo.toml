@@ -93,12 +93,36 @@ authors = ["CleoNuke and the Yapadoo contributors"]
 copyright = "Copyright © 2026–2027 CleoNuke and the Yapadoo contributors"
 category = "Productivity"
 icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
-resources = [{ src = "../../LICENSE", target = "LICENSE" }, { src = "../../NOTICE", target = "NOTICE" }]
+resources = [
+    { src = "../../LICENSE", target = "LICENSE" },
+    { src = "../../NOTICE", target = "NOTICE" },
+    # Written by scripts/notices.mjs.
+    { src = "THIRD-PARTY.txt", target = "THIRD-PARTY.txt" },
+]
 
 [package.metadata.packager.deb]
 packageName = "yapadoo"
 section = "utils"
 depends = ["libasound2 | libasound2t64", "libssl3 | libssl3t64", "libfontconfig1", "libxkbcommon-x11-0", "libegl1"]
+
+[package.metadata.generate-rpm]
+name = "yapadoo"
+summary = "Voice typing that works offline"
+license = "GPL-3.0-only"
+url = "https://github.com/cleonuke/yapadoo"
+vendor = "Yapadoo"
+# The libraries it links to, then the ones it loads by itself. Looking them up automatically would add the libraries
+# of those libraries, which have other names on Fedora.
+requires = { "libfreetype.so.6()(64bit)" = "*", "libasound.so.2()(64bit)" = "*", "libssl.so.3()(64bit)" = "*", "libcrypto.so.3()(64bit)" = "*", "libfontconfig.so.1()(64bit)" = "*", "libstdc++.so.6()(64bit)" = "*", "libxkbcommon-x11.so.0()(64bit)" = "*", "libEGL.so.1()(64bit)" = "*" }
+assets = [
+    { source = "target/release/yapadoo-desktop", dest = "/usr/bin/", mode = "755" },
+    { source = "icons/yapadoo.desktop", dest = "/usr/share/applications/", mode = "644" },
+    { source = "icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/yapadoo-desktop.png", mode = "644" },
+    { source = "icons/128x128@2x.png", dest = "/usr/share/icons/hicolor/256x256@2/apps/yapadoo-desktop.png", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/yapadoo/", mode = "644" },
+    { source = "../../NOTICE", dest = "/usr/share/licenses/yapadoo/", mode = "644" },
+    { source = "THIRD-PARTY.txt", dest = "/usr/share/licenses/yapadoo/", mode = "644" },
+]
 
 [package.metadata.packager.macos]
 minimumSystemVersion = "11.0"

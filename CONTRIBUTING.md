@@ -23,13 +23,13 @@ Nobody can push to `main` directly.
 | `crates/yapadoo-core` | Recognizing speech, detecting the language, cleaning up the text, counting words |
 | `crates/yapadoo-cli` | A command line tool for trying the core |
 | `apps/desktop/src` | The app: keys, microphone, pasting, history, settings |
-| `apps/desktop/ui` | The windows, in plain HTML, CSS and JavaScript |
+| `apps/desktop/ui` | The windows, in [Slint](https://slint.dev) |
 | `docs/design` | The approved design. Follow it for anything people see |
 | `vendor/tinyasr` | The speech engine, [with small changes](vendor/tinyasr/VENDORED.md) |
 
 ### Run it
 
-You need [Rust](https://rustup.rs), and on Linux the [Tauri system libraries](https://tauri.app/start/prerequisites/#linux) and the ALSA development files.
+You need [Rust](https://rustup.rs), and on Linux the packages `libasound2-dev libssl-dev libfontconfig1-dev`.
 
 ```bash
 cargo run -p yapadoo-desktop
@@ -53,16 +53,29 @@ cargo test --workspace --release
 
 If you changed how keys, the microphone or pasting work, say in the pull request which systems you tried it on.
 
+### Make an installer
+
+You also need [Node.js](https://nodejs.org), which collects the licenses of everything inside.
+
+```bash
+cargo install cargo-packager --version 0.11.8 --locked
+cargo build --release -p yapadoo-desktop
+node scripts/notices.mjs apps/desktop/THIRD-PARTY.txt
+cargo packager --release -p yapadoo-desktop -f nsis    # Windows. On a Mac: app,dmg. On Linux: deb,appimage
+```
+
+It lands in `target/release`. [desktop.yml](.github/workflows/desktop.yml) has the steps for the official ones.
+
 ## Publish a release
 
 For maintainers:
 
-1. Set the new version in `apps/desktop/tauri.conf.json` and describe it in `docs/release-notes.md`.
+1. Set the new version in `apps/desktop/Cargo.toml` and describe it in `docs/release-notes.md`.
 2. Merge that, then push a tag such as `v0.2.0` from `main`. GitHub builds the installers and publishes them.
 
 Installed apps find the new version by themselves, once this is set up under **Settings → Secrets and variables → Actions**:
 
-- **A key that signs updates.** Create it once with `npx @tauri-apps/cli@2 signer generate --ci -w yapadoo.key`. The contents of `yapadoo.key` become the secret `UPDATE_PRIVATE_KEY`, and those of `yapadoo.key.pub` the variable `UPDATE_PUBLIC_KEY`. Keep a safe copy of `yapadoo.key`: without it, installed apps can't be updated anymore. Never commit it.
+- **A key that signs updates.** Create it once with `npx @tauri-apps/cli@2 signer generate --ci -w yapadoo.key`, whose signatures the updater understands. The contents of `yapadoo.key` become the secret `UPDATE_PRIVATE_KEY`, and those of `yapadoo.key.pub` the variable `UPDATE_PUBLIC_KEY`. Keep a safe copy of `yapadoo.key`: without it, installed apps can't be updated anymore. Never commit it.
 - **A public place for the files.** If this repository is public, releases go here. If it's private, create a public repository with at least a README, and put its name, such as `someone/yapadoo-downloads`, in the variable `DOWNLOADS_REPO`. Publishing there needs the secret `DOWNLOADS_TOKEN`, a fine-grained token that can write the contents of that repository only.
 
 Apps built before this was set up have to be replaced by hand once.

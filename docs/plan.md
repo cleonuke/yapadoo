@@ -8,7 +8,7 @@
 ## Decisions
 
 - **Build new instead of forking Dictor.** Dictor only offers English and Russian.
-- **One Rust core** (`yapadoo-core`) for every platform. Tauri for the desktop app, Kotlin for Android.
+- **One Rust core** (`yapadoo-core`) for every platform. [Slint](https://slint.dev) for the desktop app, so that it has no browser inside, and Kotlin for Android.
 - **Cleanup only removes sounds that are never words** ("um", "uh"), and only in English. Anything that needs judgment waits for the optional AI step.
 - **Only download what the user picks.** On first run the user chooses their languages, and the app downloads just those models, plus the shared language detector (4 MB). The detector stays off while only one language is chosen. They can add or remove languages later.
 - **Language detection** uses TinyASR's `tinylid`, limited to the languages the user has chosen. Between English and Bangla, the Bangla model decides instead: it writes English in Latin letters or not at all. On 200 clips of Indian-accented English, `tinylid` took 34 for Bangla, and this takes 4. A hotkey for each language stays available as an override.

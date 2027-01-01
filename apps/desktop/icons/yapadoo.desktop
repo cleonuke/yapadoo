@@ -1,0 +1,8 @@
+[Desktop Entry]
+Categories=Office;
+Comment=Voice typing that works offline
+Exec=yapadoo-desktop
+Icon=yapadoo-desktop
+Name=Yapadoo
+Terminal=false
+Type=Application

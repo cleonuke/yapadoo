@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libasound2-dev libayatana-appindicator3-dev libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libssl-dev libfontconfig1-dev
       - run: scripts/get-models.sh
         shell: bash
       - run: cargo test --workspace --release

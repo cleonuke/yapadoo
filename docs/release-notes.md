@@ -1,11 +1,20 @@
-The first public release of Yapadoo. Hold a key, talk, and the text appears in whatever app you're using. It works offline, and your voice never leaves your computer.
+Yapadoo's windows are rebuilt as a real desktop app, without a web page inside. They look the same as before, and Yapadoo now uses less memory. New versions also announce themselves from now on.
 
-**Download:** `Yapadoo-Mac.dmg`, `Yapadoo-Windows.exe`, or one of the Linux files. The install steps in the README explain the warning you'll see the first time, because the app isn't signed by Apple or Microsoft yet.
+**If you have an older version, install this one by hand.** Older versions can't update themselves. Your settings, history and languages stay.
+
+**New**
+
+- **Updates.** Yapadoo looks for a new version once a day and shows a small notice when there is one. You can turn that off.
+- **About.** Your version, a button to look for updates, and the licenses.
+- **Delete all my files** in General removes your settings, history and languages before you uninstall. On Windows, the uninstaller offers it too.
+
+**Fixed**
+
+- Yapadoo no longer keeps the processor and graphics card busy while it waits, which happened on Windows after a dictation.
+
+**Download:** `Yapadoo-Mac.dmg`, `Yapadoo-Windows.exe`, or one of the Linux files. The install steps in the README explain the warning you'll see the first time, because the app isn't signed by Apple or Microsoft yet. On a Mac, you may have to allow Yapadoo to use your key again.
 
 **Good to know**
 
-- This is an early version. It has been used on Mac and Windows, and tested on Linux.
-- With English and Bangla, you can switch languages whenever you pause briefly. Other languages use one language per dictation.
 - Everything you dictate is saved in the history on your computer, including a password if you dictate one. You can turn the history off.
 - Linux needs an X11 session.
-- This version can't update itself, so you'll have to download the next one by hand.

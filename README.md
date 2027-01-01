@@ -138,6 +138,8 @@ Install the `.deb` or `.rpm`, or make the AppImage executable and run it:
 sudo apt install ./Yapadoo-Linux.deb
 ```
 
+The AppImage updates itself. With the other two, you download new versions.
+
 Under Wayland, the shortcut and pasting only reach some apps for now, so choose an X11 session when you log in. If your desktop has no tray, start Yapadoo again to open its window.
 
 ## Use it
@@ -151,6 +153,8 @@ Under Wayland, the shortcut and pasting only reach some apps for now, so choose 
 Talk while you hold the key, then let go. Esc cancels. In **Keys** you can choose another key, give each language its own, or press once to start and again to stop.
 
 To have Yapadoo ready whenever your computer is, turn on **Open at login** in **General**. On Windows it's called **Start with Windows**, and on Linux **Start when I log in**.
+
+New versions announce themselves with a small notice, once. **About** shows your version, looks for updates and installs them. With the `.deb` and `.rpm`, it opens the download instead.
 
 ## Questions
 
@@ -230,7 +234,7 @@ On a Mac, check the permission in step 4 above, then quit Yapadoo from the menu 
 <summary><strong>How do I remove it?</strong></summary>
 <br />
 
-Uninstall it like any other app. On a Mac, drag it from Applications to the Trash. Your settings, history and languages stay in a folder called `app.yapadoo` until you delete that too.
+To delete your settings, history and languages as well, open **General** and choose **Delete all my files** first. Yapadoo then closes, and you can uninstall it like any other app. On a Mac, drag it from Applications to the Trash. On Windows, the uninstaller offers to delete your files too.
 
 </details>
 
@@ -240,18 +244,17 @@ Uninstall it like any other app. On a Mac, drag it from Applications to the Tras
 2. With two or more languages, a small detector listens to the first two seconds and picks one. English and Bangla are checked again at every pause.
 3. When you let go, "um" and "uh" are removed from English, and the text is pasted into the app you're in.
 
-The core is written in Rust, and the windows are plain HTML in [Tauri](https://tauri.app). That's why the Mac download is only about 10 MB.
+All of it is written in Rust. The windows are made with [Slint](https://slint.dev), which draws them directly. There is no web page or browser inside.
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org). On Linux you also need the [Tauri system libraries](https://tauri.app/start/prerequisites/#linux) and the ALSA development files.
+You need [Rust](https://rustup.rs). On Linux, also run `sudo apt install libasound2-dev libssl-dev libfontconfig1-dev`, or install the same packages of your system.
 
 ```bash
-cd apps/desktop
-npx @tauri-apps/cli@2 build
+cargo run --release -p yapadoo-desktop
 ```
 
-The installer lands in `target/release/bundle`. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out and how to run the tests.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out, how to run the tests and how to make an installer.
 
 ## Contribute
 
@@ -263,4 +266,4 @@ Copyright © 2026–2027 [CleoNuke](https://github.com/cleonuke) and the Yapadoo
 
 Yapadoo is free software under the [GNU General Public License, version 3](LICENSE). You can use, change and share it, and sell it too. If you share your own version, its code has to be open under the same license, and it has to keep the credit “Based on Yapadoo by CleoNuke”, as the [NOTICE](NOTICE) file says.
 
-It includes other people's work: the speech engine [TinyASR](https://github.com/dkaraush/tinyasr) is under [Apache-2.0](vendor/tinyasr/LICENSE), Silero VAD under MIT, and the Hind Siliguri font under the [Open Font License](apps/desktop/ui/fonts/LICENSE).
+It includes other people's work, and every installer comes with the full list in `THIRD-PARTY.txt`. The speech engine [TinyASR](https://github.com/dkaraush/tinyasr) is under [Apache-2.0](vendor/tinyasr/LICENSE), Silero VAD is under MIT, [Slint](https://slint.dev) under the GPL 3.0, and the Hind Siliguri font under the [Open Font License](apps/desktop/ui/fonts/LICENSE).

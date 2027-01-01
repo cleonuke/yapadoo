@@ -472,6 +472,17 @@ SectionEnd
   app_check_done:
 !macroend
 
+; Yapadoo: sets $R9 to 1 if Microsoft's Visual C++ runtime is there.
+!macro FindRuntime
+  StrCpy $R9 1
+  ${DisableX64FSRedirection}
+  ${IfNot} ${FileExists} "$SYSDIR\msvcp140.dll"
+  ${OrIfNot} ${FileExists} "$SYSDIR\vcruntime140_1.dll"
+    StrCpy $R9 0
+  ${EndIf}
+  ${EnableX64FSRedirection}
+!macroend
+
 Section Install
   SetOutPath $INSTDIR
 
@@ -479,6 +490,22 @@ Section Install
 
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
+
+  ; Yapadoo: the app needs Microsoft's Visual C++ runtime. Nearly every PC has it. The others get it from Microsoft.
+  !insertmacro FindRuntime
+  ${If} $R9 == 0
+    DetailPrint "Downloading Microsoft's Visual C++ runtime"
+    StrCpy $R8 "$PLUGINSDIR\vc_redist.x64.exe"
+    nsExec::ExecToLog `powershell -NoProfile -ExecutionPolicy Bypass -Command "$$ErrorActionPreference='Stop'; $$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile '$R8'; if ((Get-AuthenticodeSignature '$R8').Status -ne 'Valid') { Remove-Item '$R8' }"`
+    Pop $0
+    ${If} ${FileExists} "$R8"
+      ExecShellWait "runas" "$R8" "/install /quiet /norestart"
+    ${EndIf}
+    !insertmacro FindRuntime
+    ${If} $R9 == 0
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Yapadoo needs Microsoft's Visual C++ runtime, which couldn't be installed. Get it from https://aka.ms/vs/17/release/vc_redist.x64.exe before you open Yapadoo." /SD IDOK
+    ${EndIf}
+  ${EndIf}
 
   ; Create resources directory structure
   {{#each resources_dirs}}
