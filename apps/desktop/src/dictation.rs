@@ -1,15 +1,13 @@
 //! The thread that listens and recognizes. It owns the models, so they stay loaded between dictations.
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
 use yapadoo_core::detect::{AutoDictation, Detector};
 use yapadoo_core::languages::{DETECTOR_FILE, VAD_FILE, language};
 use yapadoo_core::progress::{LEVELS, has_spaces};
-use yapadoo_core::{Dictation, Engine, SAMPLE_RATE, Words, learn};
+use yapadoo_core::{Dictation, Engine, Words, learn};
 
 use crate::audio::{Microphone, Problem};
 use crate::insert::{Inserted, Target, insert};
@@ -17,7 +15,8 @@ use crate::lessons::{listen_for, mark_used};
 use crate::overlay::{self, Action, Notice};
 use crate::permissions::{self, Permission};
 use crate::sound::{self, Sound};
-use crate::{Yapadoo, cased, keys, tray};
+use crate::ui::Listening;
+use crate::{App, cased, keys, tray, window};
 
 /// People let go of the key while still finishing the last word.
 const TAIL: Duration = Duration::from_millis(200);
@@ -44,25 +43,11 @@ pub enum Command {
     Redo(String),
 }
 
-/// What the overlay shows. The words themselves only appear in the app being dictated into, once the key comes up.
-#[derive(Clone, Serialize)]
-#[serde(tag = "state", rename_all = "lowercase")]
-enum Status {
-    Starting,
-    Listening {
-        /// Loudness, 0 to 1.
-        level: f32,
-    },
-    Finishing,
-}
-
-pub fn spawn(app: AppHandle, models: PathBuf) -> Sender<Command> {
-    let (tx, rx) = channel();
+pub fn spawn(app: App, models: PathBuf, commands: Receiver<Command>) {
     std::thread::Builder::new()
         .name("dictation".into())
-        .spawn(move || run(&app, &models, &rx))
+        .spawn(move || run(&app, &models, &commands))
         .expect("the system can start a thread");
-    tx
 }
 
 /// The last dictation, in case its language was detected wrong.
@@ -73,7 +58,7 @@ struct Last {
     target: Target,
 }
 
-fn run(app: &AppHandle, folder: &Path, commands: &Receiver<Command>) {
+fn run(app: &App, folder: &Path, commands: &Receiver<Command>) {
     let mut loaded = Err("Choose a language first".to_string());
     let mut last: Option<Last> = None;
     let mut postponed = None;
@@ -109,8 +94,7 @@ fn run(app: &AppHandle, folder: &Path, commands: &Receiver<Command>) {
                 _ => continue,
             },
         };
-        // The window's practice screen wants to know as well.
-        let _ = app.emit("dictated", result.is_ok());
+        window::dictated();
         match result {
             Ok(()) => overlay::hide_after(app, Duration::ZERO),
             Err(notice) => overlay::notify(app, notice),
@@ -136,7 +120,7 @@ struct Heard {
 
 /// Record and recognize until the key comes up.
 fn listen(
-    app: &AppHandle,
+    app: &App,
     loaded: &Loaded,
     language: Option<String>,
     pressed_at: Instant,
@@ -144,9 +128,9 @@ fn listen(
     commands: &Receiver<Command>,
     postponed: &mut Option<Command>,
 ) -> Result<Outcome, Notice> {
-    show(app, Status::Starting);
-    let settings = app.state::<Yapadoo>().settings().clone();
-    let lessons = app.state::<Yapadoo>().lessons.all();
+    window::show_state(Listening::Starting);
+    let settings = app.settings().clone();
+    let lessons = app.lessons.all();
     let words = |language: &str| listen_for(&settings.words, &lessons, language);
     let engines = loaded.engines();
     if permissions::microphone() != Permission::Granted {
@@ -163,7 +147,7 @@ fn listen(
     let mut kept = Vec::new();
     let mut stop_at = Instant::now() + LONGEST;
     let mut stopping = false;
-    let mut last_shown = None;
+    let mut shown = false;
     loop {
         match commands.try_recv() {
             Ok(Command::Stop(at)) if !stopping => {
@@ -188,7 +172,7 @@ fn listen(
             if settings.sounds {
                 sound::play(Sound::Stop);
             }
-            show(app, Status::Finishing);
+            window::show_state(Listening::Finishing);
         }
         match audio.recv_timeout(Duration::from_millis(20)) {
             Ok(samples) => {
@@ -197,9 +181,9 @@ fn listen(
                 if !active.is_sure() {
                     kept.extend_from_slice(&samples);
                 }
-                if microphone.is_some() && last_shown.is_none_or(|at: Instant| at.elapsed() > Duration::from_millis(50)) {
-                    last_shown = Some(Instant::now());
-                    show(app, Status::Listening { level: loudness(&samples) });
+                if microphone.is_some() && !shown {
+                    shown = true;
+                    window::show_state(Listening::Listening);
                 }
             }
             Err(RecvTimeoutError::Timeout) => {}
@@ -226,7 +210,7 @@ fn describe(problem: Problem) -> Notice {
 }
 
 /// Counts, saves and types what was heard. An error is something to tell the user, even if all went well.
-fn finish(app: &AppHandle, heard: Heard, target: Target, last: &mut Option<Last>) -> Result<(), Notice> {
+fn finish(app: &App, heard: Heard, target: Target, last: &mut Option<Last>) -> Result<(), Notice> {
     let text = heard.text;
     if text.is_empty() {
         return Err(Notice::new("Didn’t hear anything"));
@@ -252,10 +236,10 @@ fn finish(app: &AppHandle, heard: Heard, target: Target, last: &mut Option<Last>
     }
 }
 
-fn redo(app: &AppHandle, loaded: &Loaded, previous: Last, code: &str) -> Result<(), Notice> {
-    show(app, Status::Finishing);
-    let settings = app.state::<Yapadoo>().settings().clone();
-    let lessons = app.state::<Yapadoo>().lessons.all();
+fn redo(app: &App, loaded: &Loaded, previous: Last, code: &str) -> Result<(), Notice> {
+    window::show_state(Listening::Finishing);
+    let settings = app.settings().clone();
+    let lessons = app.lessons.all();
     let words = |language: &str| listen_for(&settings.words, &lessons, language);
     let engines = loaded.engines();
     let mut active = loaded.dictate(&engines, Some(code), &words)?;
@@ -265,7 +249,7 @@ fn redo(app: &AppHandle, loaded: &Loaded, previous: Last, code: &str) -> Result<
     if text.is_empty() {
         return Err(Notice::new(format!("Didn’t hear any {}", native(code))));
     }
-    if let Err(error) = app.state::<Yapadoo>().history.take_back(&previous.text, &previous.language) {
+    if let Err(error) = app.history.take_back(&previous.text, &previous.language) {
         eprintln!("history: {error}");
     }
     record(app, &text, code);
@@ -274,7 +258,7 @@ fn redo(app: &AppHandle, loaded: &Loaded, previous: Last, code: &str) -> Result<
 }
 
 /// Types the text into the active app.
-fn put(app: &AppHandle, text: &str, language: &str, replacing: bool) -> Result<(), Notice> {
+fn put(app: &App, text: &str, language: &str, replacing: bool) -> Result<(), Notice> {
     let keys = if cfg!(target_os = "macos") { "⌘ V" } else { "Ctrl + V" };
     match insert(app, &with_space(text, language), replacing) {
         Ok(Inserted::Pasted) => Ok(()),
@@ -294,8 +278,8 @@ fn native(code: &str) -> &str {
 }
 
 /// Adds the text to the history and word count. Returns the news if a new level was reached just now.
-fn record(app: &AppHandle, text: &str, language: &str) -> Option<Notice> {
-    let state = app.state::<Yapadoo>();
+fn record(app: &App, text: &str, language: &str) -> Option<Notice> {
+    let state = app;
     let settings = state.settings().clone();
     let level = state.history.add(text, language, settings.keep_history).unwrap_or_else(|error| {
         eprintln!("history: {error}");
@@ -308,7 +292,7 @@ fn record(app: &AppHandle, text: &str, language: &str) -> Option<Notice> {
         state.reorder_words(words);
     }
     tray::refresh(app);
-    let _ = app.emit("progress", ());
+    window::refresh();
     level.filter(|_| settings.levels).map(|level| Notice {
         cheerful: true,
         ..Notice::new(level_news(LEVELS[level].0))
@@ -321,10 +305,6 @@ fn level_news(name: &str) -> String {
         "Chatty" | "Nonstop" | "Unmuted" => format!("You’re {name} now"),
         _ => format!("You reached {name}"),
     }
-}
-
-fn show(app: &AppHandle, status: Status) {
-    let _ = app.emit("dictation", status);
 }
 
 /// Ends with a space, so that the next dictation doesn't run into this one.
@@ -422,13 +402,6 @@ impl Active<'_> {
     }
 }
 
-/// 0 for a quiet room (-55 dB), 1 for loud speech (-15 dB).
-fn loudness(samples: &[f32]) -> f32 {
-    let recent = &samples[samples.len().saturating_sub(SAMPLE_RATE as usize / 20)..];
-    let power = recent.iter().map(|s| s * s).sum::<f32>() / recent.len().max(1) as f32;
-    ((10.0 * power.max(1e-10).log10() + 55.0) / 40.0).clamp(0.0, 1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,12 +434,5 @@ mod tests {
     fn separates_dictations_with_a_space_where_the_language_uses_them() {
         assert_eq!(with_space("Hello.", "en"), "Hello. ");
         assert_eq!(with_space("こんにちは。", "ja"), "こんにちは。");
-    }
-
-    #[test]
-    fn loudness_stays_in_range() {
-        assert_eq!(loudness(&[]), 0.0);
-        assert_eq!(loudness(&[0.0; 800]), 0.0);
-        assert_eq!(loudness(&[1.0; 800]), 1.0);
     }
 }

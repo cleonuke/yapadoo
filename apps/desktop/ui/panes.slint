@@ -1,0 +1,429 @@
+import { Theme, System, Look } from "theme.slint";
+import { Line, Words, Note, Heading, Button, Kind, KeyCap, Switch, Check, Input, Area, Group, Row, Scroll, Logo, Pressable } from "widgets.slint";
+import { Data, Dialog } from "data.slint";
+
+component Gap { in property <length> tall; height: root.tall; vertical-stretch: 0; }
+
+component Title inherits VerticalLayout {
+    padding-bottom: 16px;
+    Heading { text: Data.pane; font-size: 17px; line-height-factor: Theme.lines(1.3); }
+}
+
+component Empty inherits VerticalLayout {
+    in property <string> text;
+    padding: 40px; padding-top: 64px;
+    Words { text: root.text; color: Theme.soft; horizontal-alignment: center; line-height-factor: Theme.lines(1.5); }
+}
+
+component Stat inherits VerticalLayout {
+    in property <string> value;
+    in property <string> text;
+    padding: 12px; padding-left: 14px; padding-right: 0px;
+    Line { text: root.value; font-size: 20px; font-weight: 600; height: 26px; }
+    Words { text: root.text; font-size: 13px; color: Theme.soft; line-height-factor: Theme.lines(1.35); }
+}
+
+export component ProgressPane inherits Scroll {
+    Title {}
+    if Data.levels: HorizontalLayout {
+        padding-bottom: 20px;
+        spacing: 24px;
+        Rectangle {
+            width: 89.44px; height: 104px;
+            accessible-role: image;
+            accessible-label: "Level " + (Data.level + 1);
+            Logo { x: 0; y: 0; width: parent.width; ink: Theme.tint; }
+            Rectangle {
+                x: 0; y: parent.height * (1 - Data.level-part);
+                width: parent.width; height: parent.height * Data.level-part;
+                clip: true;
+                Logo { x: 0; y: -parent.y; width: parent.width; ink: Theme.accent; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Line { text: "Level " + (Data.level + 1); color: Theme.soft; }
+            Line { text: Data.level-name; font-size: 28px; font-weight: 600; height: 33.6px; }
+            Line { text: Data.level-left; color: Theme.soft; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Button { text: "Share…"; least: all.min-width; max-width: all.min-width; clicked => { Data.share(); Data.open(Dialog.share); } }
+            all := Button { text: Theme.cased("All Levels", "All levels"); clicked => { Data.open(Dialog.levels); } }
+        }
+    }
+    Group {
+        Rectangle {
+            height: week.preferred-height;
+            week := Stat { x: 0; width: parent.width / 3; value: Data.week; text: "words this week"; }
+            Stat { x: parent.width / 3; width: parent.width / 3; value: Data.saved; text: "estimated time saved"; }
+            Stat { x: parent.width * 2 / 3; width: parent.width / 3; value: Data.best; text: "words on your best day"; }
+        }
+    }
+    VerticalLayout { padding-top: 20px; padding-bottom: 8px; Heading { text: "Most used words"; } }
+    if Data.favorites.length > 0: Group {
+        GridLayout {
+            padding-left: 14px; padding-right: 14px;
+            spacing-horizontal: 32px;
+            for favorite[i] in Data.favorites: Rectangle {
+                row: floor(i / 2); col: mod(i, 2);
+                height: 35px;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                HorizontalLayout {
+                    Line { text: favorite.word; height: 35px; horizontal-stretch: 1; }
+                    Line { text: favorite.count; height: 35px; color: Theme.soft; overflow: clip; }
+                }
+                if floor(i / 2) < floor((Data.favorites.length - 1) / 2): Rectangle { y: 34px; height: 1px; background: Theme.line; }
+            }
+        }
+    }
+    if Data.favorites.length == 0: Words { color: Theme.soft; text: Data.keep-history ? "They show up here after a few dictations." : "These come from your history, which is off."; }
+    VerticalLayout {
+        padding-top: 8px; padding-left: 14px; padding-right: 14px;
+        Note { text: (Data.favorites.length > 0 ? "Common words like “the” and “and” are left out. " : "") + "Time saved is an estimate that assumes you type 40 words a minute."; }
+    }
+}
+
+export component HistoryPane inherits Scroll {
+    Title {}
+    Group {
+        Row {
+            title: "Save my history"; sub: "Everything you dictate, only on this computer."; last: true;
+            Switch { label: "Save my history"; checked: Data.keep-history; toggled(on) => { Data.set-keep-history(on); } }
+        }
+    }
+    if Data.any-history: HorizontalLayout {
+        padding-top: 14px;
+        spacing: 12px;
+        Input { width: 180px; placeholder: "Search"; label: "Search history"; text <=> Data.search; edited => { Data.searched(); } }
+        Line { text: Data.history-status; color: Theme.soft; height: 32px; horizontal-stretch: 1; accessible-role: text; accessible-label: self.text; }
+        if Data.deleted: Button { text: "Undo"; kind: Kind.strong; clicked => { Data.undo-delete(); } init => { self.take-focus(); } }
+        VerticalLayout { alignment: center; Button { text: Theme.cased("Clear History…", "Clear history…"); clicked => { Data.open(Dialog.clear); } } }
+    }
+    for entry[i] in Data.dictations: VerticalLayout {
+        if entry.day != "": VerticalLayout { padding-top: 14px; padding-bottom: 2px; Heading { text: entry.day; font-size: 13px; } }
+        if !entry.editing: Rectangle {
+            min-height: 50px;
+            HorizontalLayout {
+                padding-top: 5px; padding-bottom: 6px;
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    TextInput {
+                        text: entry.text;
+                        read-only: true;
+                        text-cursor-width: 0px;
+                        single-line: false;
+                        wrap: word-wrap;
+                        font-size: 14px;
+                        line-height-factor: Theme.lines(1.4);
+                        color: Theme.ink;
+                        selection-background-color: Theme.accent;
+                        selection-foreground-color: Theme.on-accent;
+                    }
+                    Line { text: entry.detail; font-size: 13px; color: Theme.soft; }
+                }
+                VerticalLayout { alignment: center; Button { text: "Edit"; label: "Edit " + entry.text; kind: Kind.plain; clicked => { Data.edit-entry(i); } } }
+                VerticalLayout { alignment: center; Button { text: "Delete"; label: "Delete " + entry.text; kind: Kind.plain; clicked => { Data.delete-entry(i); } } }
+                VerticalLayout { alignment: center; Button { text: entry.copied ? "Copied" : "Copy"; least: 70px; clicked => { Data.copy-entry(i); } } }
+            }
+        }
+        if entry.editing: VerticalLayout {
+            padding-top: 10px; padding-bottom: 13px;
+            spacing: 8px;
+            editor := Area {
+                label: "Corrected text";
+                height: max(self.needed, 56px);
+                text <=> Data.edited-text;
+                init => { self.take-focus(); self.to-end(); }
+                key(event) => {
+                    if (event.text == Key.Escape) { Data.cancel-edit(); return accept; }
+                    if (event.text == Key.Return && !event.modifiers.shift) { Data.save-edit(); return accept; }
+                    reject
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Words { font-size: 13px; text: Data.edit-error != "" ? Data.edit-error : "Fix what Yapadoo misheard, and it learns the right words."; color: Data.edit-error != "" ? Theme.red : Theme.soft; }
+                }
+                VerticalLayout { alignment: center; Button { text: "Cancel"; clicked => { Data.cancel-edit(); } } }
+                Button { text: "Save"; kind: Kind.primary; enabled: Data.edited-text != ""; clicked => { Data.save-edit(); } }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+    }
+    if Data.history-empty != "": Empty { text: Data.history-empty; }
+    if Data.more-history: HorizontalLayout { alignment: end; padding-top: 14px; Button { text: Theme.cased("Show More", "Show more"); clicked => { Data.show-more(); } } }
+}
+
+export component WordsPane inherits Scroll {
+    Words { text: Data.pane; font-size: 17px; font-weight: 600; line-height-factor: Theme.lines(1.3); }
+    VerticalLayout { padding-top: 8px; padding-bottom: 14px; Words { color: Theme.soft; text: "Names and terms Yapadoo should listen for."; } }
+    if Data.words.length > 0: Group {
+        for word[i] in Data.words: Row {
+            title: word; last: i == Data.words.length - 1;
+            Button { text: "Remove"; label: "Remove " + word; kind: Kind.plain; clicked => { Data.remove-word(i); } }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 14px;
+        spacing: 12px;
+        draft := Input { placeholder: "New word"; horizontal-stretch: 1; accepted => { add(); } }
+        Button { text: "Add"; kind: Kind.primary; enabled: draft.text != ""; clicked => { add(); } }
+    }
+    function add() {
+        Data.add-word(draft.text);
+        draft.text = "";
+        draft.take-focus();
+    }
+    VerticalLayout { padding-top: 28px; padding-bottom: 6px; Heading { text: Theme.cased("Learned From You", "Learned from you"); } }
+    VerticalLayout { padding-bottom: 14px; Words { color: Theme.soft; text: "When a word comes out wrong, edit it in History and Yapadoo remembers it."; } }
+    if Data.learned.length > 0: Group {
+        for lesson[i] in Data.learned: Row {
+            title: lesson.meant; sub: lesson.why; last: i == Data.learned.length - 1;
+            Button { text: "Remove"; label: "Forget " + lesson.meant + ", heard as " + lesson.heard; kind: Kind.plain; clicked => { Data.forget(i); } }
+        }
+    }
+}
+
+component Segments inherits Rectangle {
+    in property <[string]> options;
+    in property <int> chosen;
+    callback picked(int);
+    background: Theme.tint;
+    border-radius: 7px;
+    accessible-role: radio-group;
+    accessible-label: "Appearance";
+    HorizontalLayout {
+        padding: 2px; spacing: 2px;
+        for option[i] in root.options: Pressable {
+            radius: 5px;
+            height: 28px;
+            min-width: inner.preferred-width;
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checkable: true;
+            accessible-checked: i == root.chosen;
+            accessible-action-default => { self.clicked(); }
+            clicked => { root.picked(i); }
+            Rectangle { border-radius: 5px; background: i == root.chosen ? Theme.segment : transparent; }
+            inner := HorizontalLayout { padding-left: 13px; padding-right: 13px; Text { text: option; font-size: 13px; color: Theme.ink; vertical-alignment: center; } }
+        }
+    }
+}
+
+component Choice inherits Pressable {
+    in property <[string]> options;
+    in property <int> chosen;
+    callback picked(int);
+    width: 170px;
+    height: 30px;
+    accessible-role: combobox;
+    accessible-label: "Appearance";
+    accessible-value: root.options[root.chosen];
+    accessible-action-default => { root.clicked(); }
+    clicked => { list.show(); }
+    key(event) => {
+        if (event.text == Key.DownArrow) { root.picked(min(root.chosen + 1, root.options.length - 1)); return accept; }
+        if (event.text == Key.UpArrow) { root.picked(max(root.chosen - 1, 0)); return accept; }
+        reject
+    }
+    Rectangle { border-radius: 7px; border-width: 1px; border-color: Theme.edge; background: Theme.group; }
+    Text { x: 12px; text: root.options[root.chosen]; font-size: 14px; color: Theme.ink; vertical-alignment: center; height: 100%; }
+    Path {
+        x: parent.width - 22px; y: 12px; width: 10px; height: 6px;
+        viewbox-width: 10; viewbox-height: 6;
+        commands: "M1 1l4 4 4-4"; stroke: Theme.soft; stroke-width: 1.3px; stroke-line-cap: round;
+    }
+    list := PopupWindow {
+        x: 0; y: parent.height + 4px;
+        width: root.width;
+        height: root.options.length * 32px + 8px;
+        Rectangle {
+            background: Theme.page;
+            border-radius: 8px; border-width: 1px; border-color: Theme.sheet-edge;
+            VerticalLayout {
+                padding: 4px;
+                for option[i] in root.options: Rectangle {
+                    height: 32px;
+                    border-radius: 5px;
+                    background: over.has-hover ? Theme.tint : transparent;
+                    Text { x: 8px; text: option; font-size: 14px; font-weight: i == root.chosen ? 600 : 400; color: Theme.ink; vertical-alignment: center; height: 100%; }
+                    over := TouchArea { clicked => { root.picked(i); } }
+                }
+            }
+        }
+    }
+}
+
+export component GeneralPane inherits Scroll {
+    property <bool> mac: Theme.system == System.macos;
+    property <bool> win: Theme.system == System.windows;
+    property <bool> linux: Theme.system == System.linux;
+    property <string> login: root.mac ? "Open at login" : root.win ? "Start with Windows" : "Start when I log in";
+    property <string> corner: root.mac ? "Show in menu bar" : root.win ? "Show in the taskbar corner" : "Show in the top bar";
+    property <bool> can-quit: root.linux || !Data.tray;
+    Title {}
+    Group {
+        Row { title: root.login; Switch { label: root.login; checked: Data.start-at-login; toggled(on) => { Data.set-start-at-login(on); } } }
+        Row {
+            title: root.corner; sub: root.linux ? "GNOME needs the AppIndicator extension for this" : "";
+            Switch { label: root.corner; checked: Data.tray; toggled(on) => { Data.set-tray(on); } }
+        }
+        Row { title: "Play a sound when listening starts and stops"; Switch { label: "Play sounds"; checked: Data.sounds; toggled(on) => { Data.set-sounds(on); } } }
+        Row { title: "Levels"; sub: "Level up as you dictate more words"; last: true; Switch { label: "Levels"; checked: Data.levels; toggled(on) => { Data.set-levels(on); } } }
+    }
+    Gap { tall: 16px; }
+    Group {
+        Row {
+            title: "Appearance";
+            if root.mac: Segments { options: ["System", "Light", "Dark"]; chosen: Theme.look == Look.light ? 1 : Theme.look == Look.dark ? 2 : 0; picked(i) => { Data.set-look(i); } }
+            if !root.mac: Choice { options: [root.win ? "Use system setting" : "Follow System", "Light", "Dark"]; chosen: Theme.look == Look.light ? 1 : Theme.look == Look.dark ? 2 : 0; picked(i) => { Data.set-look(i); } }
+        }
+        // Without the icon there is no menu to quit from.
+        if root.can-quit: Row { title: "Quit Yapadoo"; sub: "Stops listening until you open it again"; Button { text: "Quit"; clicked => { Data.quit(); } } }
+        Row {
+            title: "Delete all my files"; sub: "Do this before you remove Yapadoo, to leave nothing behind"; last: true;
+            Button { text: "Delete…"; label: "Delete all my files"; clicked => { Data.open(Dialog.erase); } }
+        }
+    }
+    if Data.general-error != "": VerticalLayout { padding: 14px; padding-top: 8px; Note { color: Theme.red; text: Data.general-error; } }
+}
+
+export component AboutPane inherits Scroll {
+    property <string> home: "https://github.com/cleonuke/yapadoo";
+    Title {}
+    HorizontalLayout {
+        padding-bottom: 20px;
+        spacing: 18px;
+        Logo { width: 48px; ink: Theme.accent; }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Line { text: "Yapadoo"; font-size: 20px; font-weight: 600; height: 26px; }
+            Line { text: "Version " + Data.version; color: Theme.soft; }
+        }
+    }
+    Group {
+        Row {
+            title: Data.update != "" ? "Yapadoo " + Data.update + " is out" : "Updates";
+            sub: Data.can-update ? Data.update-text : "Download the newest version to replace this one";
+            last: !Data.can-update;
+            if !Data.can-update: Button { text: Theme.cased("See Versions", "See versions"); clicked => { Platform.open-url(root.home + "/releases/latest"); } }
+            if Data.can-update && Data.update != "" && !Data.installs-updates: Button { text: "Download"; kind: Kind.primary; clicked => { Platform.open-url(root.home + "/releases/latest"); } }
+            if Data.can-update && Data.update != "" && Data.installs-updates: Button { text: Theme.cased("Update Now", "Update now"); kind: Kind.primary; enabled: !Data.updating; clicked => { Data.install-update(); } }
+            if Data.can-update && Data.update == "": Button { text: Theme.cased("Check for Updates", "Check for updates"); enabled: !Data.updating; clicked => { Data.check-for-update(); } }
+        }
+        if Data.can-update: Row {
+            title: "Check for updates every day"; last: true;
+            Switch { label: "Check for updates every day"; checked: Data.check-updates; toggled(on) => { Data.set-check-updates(on); } }
+        }
+    }
+    Gap { tall: 16px; }
+    Group {
+        Row { title: "Source code"; sub: "Yapadoo is free and open source, under the GPL 3.0"; Button { text: "Open"; label: "Open the source code"; clicked => { Platform.open-url(root.home); } } }
+        Row { title: "Licenses"; sub: "Yapadoo’s own, and those of the work it builds on"; Button { text: "Open"; label: "Open the licenses"; clicked => { Platform.open-url(root.home + "#license"); } } }
+        Row { title: "Something wrong?"; sub: "Tell us on GitHub"; last: true; Button { text: Theme.cased("Report a Problem", "Report a problem"); clicked => { Platform.open-url(root.home + "/issues"); } } }
+    }
+    if Data.general-error != "": VerticalLayout { padding: 14px; padding-top: 8px; Note { color: Theme.red; text: Data.general-error; } }
+}
+
+export component LanguagesPane inherits Scroll {
+    property <bool> one: Data.languages.length < 2;
+    property <bool> busy: Data.adding != "" && !Data.adding-failed;
+    Title {}
+    Group {
+        for language[i] in Data.languages: Row {
+            title: language.name; sub: language.detail;
+            Button { text: "Remove"; label: "Remove " + language.english; enabled: !root.one && !root.busy; clicked => { Data.remove-language(i); } }
+        }
+        if Data.adding != "": Row {
+            title: Data.adding; sub: Data.adding-status; bad: Data.adding-failed;
+            if Data.adding-failed: Button { text: Theme.cased("Try Again", "Try again"); clicked => { Data.try-again(); } }
+        }
+        Row {
+            title: "Detect which one I’m speaking"; sub: Data.detect-note; last: true;
+            Switch { label: "Detect language"; checked: Data.detect; enabled: !root.one; toggled(on) => { Data.set-detect(on); } }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 14px;
+        spacing: 12px;
+        alignment: end;
+        if Data.removed != "": Line { text: Data.removed + " removed"; color: Theme.soft; height: 32px; }
+        if Data.removed != "": Button { text: "Undo"; kind: Kind.strong; clicked => { Data.undo-remove(); } }
+        VerticalLayout { alignment: center; Button { text: Theme.cased("Add Language…", "Add language…"); enabled: !root.busy; clicked => { Data.offer-languages(); Data.open(Dialog.languages); } } }
+    }
+}
+
+component Radio inherits Pressable {
+    in property <string> text;
+    in property <bool> checked;
+    height: 44px;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: root.checked ? 5px : 1px; border-color: root.checked ? Theme.accent : Theme.edge; }
+        }
+        Text { text: root.text; font-size: 14px; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+}
+
+/// What to do about macOS's question which apps Yapadoo may control.
+export component Steps inherits VerticalLayout {
+    property <int> first: Data.partial ? 1 : 0;
+    spacing: 6px;
+    if Data.partial: Note { text: "You allowed only some apps. macOS then hides your key from Yapadoo, even in those apps."; }
+    VerticalLayout {
+        padding-left: 5px;
+        if Data.partial: Note { color: Theme.ink; text: "1.  Select Yapadoo in the list and click − to remove it."; }
+        Note { color: Theme.ink; text: (root.first + 1) + ".  Click + and add Yapadoo."; }
+        Note { color: Theme.ink; text: (root.first + 2) + ".  Click Override System Protections, not Choose Apps, and confirm."; }
+    }
+    Note { text: "macOS warns that this gives full control of your Mac. Yapadoo uses it to notice your keys and to paste."; }
+}
+
+export component KeysPane inherits Scroll {
+    property <bool> several: Data.keys.length > 1;
+    Title {}
+    if Data.missing.length > 0: Group {
+        for item[i] in Data.missing: Row {
+            title: item.title; sub: item.why; last: i == Data.missing.length - 1 && !Data.steps;
+            Button { text: Theme.system == System.macos ? "Open System Settings…" : "Open"; clicked => { Data.fix(i); } }
+        }
+        if Data.steps: VerticalLayout { padding: 14px; padding-top: 10px; padding-bottom: 10px; Steps {} }
+    }
+    if Data.missing.length > 0: Gap { tall: 16px; }
+    if Data.wayland: VerticalLayout { padding-left: 14px; padding-right: 14px; padding-bottom: 16px; Note { text: Data.wayland-note(); } }
+    Group {
+        Radio { text: Theme.system == System.macos ? "Hold the key while I talk" : "Hold the keys while I talk"; checked: !Data.toggle; clicked => { Data.set-toggle(false); } }
+        Radio { text: "Press once to start, again to stop"; checked: Data.toggle; clicked => { Data.set-toggle(true); } }
+    }
+    Gap { tall: 16px; }
+    Group {
+        for row[i] in Data.keys: Row {
+            title: row.title;
+            KeyCap { text: Data.recording == i ? "Press a key" : row.keys; label: row.label; clicked => { Data.record-key(i); } }
+        }
+        Row { title: "Cancel while talking"; last: true; Line { text: Theme.system == System.macos ? "esc" : "Esc"; color: Theme.soft; } }
+    }
+    if Data.key-error != "": VerticalLayout { padding-top: 8px; padding-left: 14px; padding-right: 14px; Note { color: Theme.red; text: Data.key-error; } }
+    VerticalLayout {
+        padding-top: 8px; padding-left: 14px; padding-right: 14px;
+        Note { text: (root.several ? "A language’s own key skips detection, which helps with short phrases. " : "") + "Click a key to change it. Press Delete to " + (root.several ? "clear a language’s key or to " : "") + "go back to the default."; }
+    }
+}

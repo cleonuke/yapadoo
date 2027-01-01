@@ -1,7 +1,7 @@
 [package]
 name = "yapadoo-desktop"
 description = "Hold a key, talk, and the text appears in the app you're using"
-version.workspace = true
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 
@@ -10,45 +10,103 @@ name = "yapadoo-desktop"
 path = "src/main.rs"
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+slint-build = "1.19.1"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 [dependencies]
 yapadoo-core = { path = "../../crates/yapadoo-core" }
 arboard = "3"
+auto-launch = "0.6"
+cargo-packager-updater = { version = "0.2", default-features = false, features = ["native-tls"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cpal = "0.18"
+dirs = "6"
 enigo = { version = "0.6", default-features = false, features = ["x11rb"] }
 flate2 = "1"
+interprocess = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 sys-locale = "0.3"
-tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
-tauri-plugin-autostart = "2"
-tauri-plugin-single-instance = "2"
+slint = { version = "~1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "accessibility",
+    "system-tray",
+    "unstable-winit-030",
+    "unstable-fontique-012",
+] }
 ureq = { version = "3", default-features = false, features = ["native-tls"] }
-tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
-# Unlike the global-shortcut plugin, it can listen for Right Option or Ctrl + Win alone. On Linux it would need root's help.
+# Unlike global-hotkey, it can listen for Right Option or Ctrl + Win alone. On Linux it would need root's help.
 handy-keys = "0.3"
+# Draws with Metal and Direct3D.
+slint = { version = "~1.19.1", default-features = false, features = ["renderer-skia"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSRunningApplication", "NSWorkspace"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "libc",
+    "NSApplication",
+    "NSEvent",
+    "NSGraphics",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSScreen",
+    "NSView",
+    "NSWindow",
+    "NSWorkspace",
+] }
 objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVCaptureDevice", "AVMediaFormat", "block2"] }
 objc2-foundation = "0.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-tauri-plugin-global-shortcut = "2"
+global-hotkey = "0.8"
+slint = { version = "~1.19.1", default-features = false, features = ["renderer-skia-opengl"] }
 x11rb = "0.13"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_System_Threading",
+    "Win32_UI_Accessibility",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+# What the installers are made of. See .github/workflows/desktop.yml.
+[package.metadata.packager]
+productName = "Yapadoo"
+identifier = "app.yapadoo"
+description = "Voice typing that works offline"
+homepage = "https://github.com/cleonuke/yapadoo"
+publisher = "Yapadoo"
+authors = ["CleoNuke and the Yapadoo contributors"]
+copyright = "Copyright © 2026–2027 CleoNuke and the Yapadoo contributors"
+category = "Productivity"
+icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+resources = [{ src = "../../LICENSE", target = "LICENSE" }, { src = "../../NOTICE", target = "NOTICE" }]
+
+[package.metadata.packager.deb]
+packageName = "yapadoo"
+section = "utils"
+depends = ["libasound2 | libasound2t64", "libssl3 | libssl3t64", "libfontconfig1", "libxkbcommon-x11-0", "libegl1"]
+
+[package.metadata.packager.macos]
+minimumSystemVersion = "11.0"
+signingIdentity = "-"
+entitlements = "entitlements.plist"
+infoPlistPath = "Info.plist"
+
+[package.metadata.packager.nsis]
+# Packager's own, except for the lines marked with Yapadoo.
+template = "installer.nsi"
+appdataPaths = ["$APPDATA\\$IDENTIFIER", "$LOCALAPPDATA\\$IDENTIFIER"]

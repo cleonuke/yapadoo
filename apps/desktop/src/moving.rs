@@ -4,30 +4,27 @@ use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
 
-/// The browser data that Windows keeps with the app's own. It's made again when it's missing.
+use crate::Folders;
+
+/// The browser data that Windows kept with the app's own, while the window was a web page.
 const BROWSER: &str = "EBWebView";
 
 /// Needs to run before anything reads or creates files.
-pub fn move_in(app: &AppHandle) -> tauri::Result<()> {
-    let path = app.path();
-    for folder in [path.app_config_dir()?, path.app_local_data_dir()?, path.app_data_dir()?] {
-        for old in old_folders(&folder) {
-            if let Err(error) = move_all(&old, &folder) {
+pub fn move_in(folders: &Folders) {
+    for folder in [&folders.settings, &folders.data, &folders.roaming] {
+        for old in old_folders(folder) {
+            if let Err(error) = move_all(&old, folder) {
                 eprintln!("moving {}: {error}", old.display());
             }
         }
     }
-    let caches = [
-        path.app_cache_dir()?,
-        #[cfg(target_os = "macos")]
-        path.home_dir()?.join("Library/WebKit/app.yapadoo"),
-    ];
-    for old in caches.iter().flat_map(|folder| old_folders(folder)) {
-        let _ = fs::remove_dir_all(old);
+    // Up to 0.2, the window was a web page, and these were its browser's.
+    for cache in &folders.caches {
+        for old in old_folders(cache).iter().chain([cache]) {
+            let _ = fs::remove_dir_all(old);
+        }
     }
-    Ok(())
 }
 
 /// Folders of earlier versions next to `folder`.

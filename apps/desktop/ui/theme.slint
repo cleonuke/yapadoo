@@ -1,0 +1,36 @@
+// Colors, type and sizes from docs/design.
+import { Palette } from "std-widgets.slint";
+
+export enum System { macos, windows, linux }
+export enum Look { system, light, dark }
+
+export global Theme {
+    in property <System> system;
+    in property <Look> look;
+    /// How tall a line of the system's font is, compared to its size.
+    in property <float> natural-line: 1.21;
+    out property <bool> dark: look == Look.dark || (look == Look.system && Palette.color-scheme == ColorScheme.dark);
+
+    out property <color> page: dark ? #000000 : #ffffff;
+    out property <color> panel: dark ? #0f0f0f : #f4f4f3;
+    out property <color> group: dark ? #0f0f0f : #fafafa;
+    out property <color> ink: dark ? #f3f3f3 : #171717;
+    out property <color> soft: dark ? #a3a3a3 : #646464;
+    out property <color> line: dark ? #232323 : #e3e3e1;
+    out property <color> edge: dark ? #707070 : #8b8b89;
+    out property <color> tint: dark ? #262626 : #e6e6e4;
+    out property <color> sheet-edge: dark ? #303030 : #a4abaf;
+    out property <color> key: dark ? #1b1b1b : #ffffff;
+    out property <color> accent: dark ? #cdb8ff : #2b1259;
+    out property <color> on-accent: dark ? #2b1259 : #ffffff;
+    out property <color> focus: dark ? #a88bf5 : #8a63e6;
+    out property <color> segment: dark ? #4a4a4a : #ffffff;
+    out property <color> red: dark ? #ff8a80 : #b3261e;
+    out property <color> lilac: #cdb8ff;
+    out property <color> plum: #2b1259;
+
+    /// Turns a line height as in CSS into what Slint wants.
+    public pure function lines(height: float) -> float { height / natural-line }
+    /// Labels are written like Mac and GNOME ones. Windows only capitalizes the first word.
+    public pure function cased(label: string, windows: string) -> string { system == System.windows ? windows : label }
+}

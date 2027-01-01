@@ -1,0 +1,475 @@
+import { Theme, System } from "theme.slint";
+
+/// One line of text, as tall as a line is in the design.
+export component Line inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    height: root.font-size * 1.4;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+/// Text that wraps.
+export component Words inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    wrap: word-wrap;
+    line-height-factor: Theme.lines(1.4);
+}
+
+export component Note inherits Words {
+    color: Theme.soft;
+    font-size: 13px;
+    line-height-factor: Theme.lines(1.45);
+}
+
+export component Heading inherits Words {
+    font-weight: 600;
+    accessible-role: text;
+    accessible-label: self.text;
+}
+
+/// Something to click or to press Space on, which shows a ring when the keyboard got there.
+export component Pressable {
+    in property <bool> enabled: true;
+    in property <length> radius: 7px;
+    /// How far outside the ring is.
+    in property <length> gap: 2px;
+    in property <bool> by-tab: true;
+    out property <bool> pressed: touch.pressed;
+    callback clicked;
+    callback key(KeyEvent) -> EventResult;
+    key(event) => { reject }
+    private property <bool> keyboard;
+    public function take-focus() { scope.focus(); }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    @children
+
+    scope := FocusScope {
+        x: 0; y: 0; width: 0; height: 0;
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-on-tab-navigation: root.by-tab;
+        focus-gained(reason) => { root.keyboard = reason != FocusReason.pointer-click; }
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                if (!event.repeat) { root.clicked(); }
+                return accept;
+            }
+            root.key(event)
+        }
+    }
+
+    if scope.has-focus && root.keyboard: Rectangle {
+        x: -(root.gap + 3px); y: self.x;
+        width: root.width + 2 * (root.gap + 3px);
+        height: root.height + 2 * (root.gap + 3px);
+        border-radius: root.radius + root.gap + 3px;
+        border-width: 3px;
+        border-color: Theme.focus;
+    }
+}
+
+export enum Kind { quiet, primary, danger, plain, strong }
+
+export component Button inherits Pressable {
+    in property <string> text;
+    in property <string> label: root.text;
+    in property <Kind> kind;
+    in property <length> least: 0px;
+    in property <length> tall: root.kind == Kind.quiet || root.kind == Kind.danger ? 30px : 32px;
+    property <bool> bare: root.kind == Kind.plain || root.kind == Kind.strong;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    opacity: root.enabled ? 1 : 0.4;
+    height: root.tall;
+    min-width: max(root.least, content.preferred-width);
+    horizontal-stretch: 0;
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    Rectangle {
+        border-radius: 7px;
+        border-width: root.kind == Kind.quiet || root.kind == Kind.danger ? 1px : 0px;
+        border-color: root.kind == Kind.danger ? Theme.red : Theme.edge;
+        background: root.kind == Kind.primary ? Theme.accent : transparent;
+    }
+    content := HorizontalLayout {
+        padding-left: root.bare ? 4px : root.kind == Kind.primary ? 14px : 12px;
+        padding-right: self.padding-left;
+        Text {
+            text: root.text;
+            font-size: 14px;
+            font-weight: root.kind == Kind.primary || root.kind == Kind.strong ? 500 : 400;
+            color: root.kind == Kind.primary ? Theme.on-accent : root.kind == Kind.danger ? Theme.red : root.kind == Kind.plain ? Theme.soft : Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+/// Looks like a key on a keyboard.
+export component KeyCap inherits Pressable {
+    in property <string> text;
+    in property <string> label: root.text;
+    in property <length> least: 120px;
+    in property <length> tall: 32px;
+    in property <length> size: 13px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    opacity: root.enabled ? 1 : 0.4;
+    radius: 6px;
+    height: root.tall;
+    min-width: max(root.least, content.preferred-width);
+    preferred-width: self.min-width;
+    max-width: self.min-width;
+    Rectangle { border-radius: 6px; background: Theme.edge; }
+    Rectangle {
+        x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 4px;
+        border-radius: 5px;
+        background: Theme.key;
+        content := HorizontalLayout {
+            padding-left: 12px; padding-right: 12px;
+            Text {
+                text: root.text;
+                font-size: root.size;
+                color: Theme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component Switch inherits Pressable {
+    in property <string> label;
+    in property <bool> checked;
+    callback toggled(bool);
+    clicked => { root.toggled(!root.checked); }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    width: 38px;
+    height: 32px;
+    radius: 7px;
+    opacity: root.enabled ? 1 : 0.4;
+    Rectangle {
+        y: 5px; height: 22px;
+        border-radius: 11px;
+        background: root.checked ? Theme.accent : Theme.edge;
+        Rectangle {
+            x: root.checked ? 18px : 2px; y: 2px; width: 18px; height: 18px;
+            border-radius: 9px;
+            background: root.checked && Theme.dark ? Theme.on-accent : #ffffff;
+        }
+    }
+}
+
+export component Tick inherits Path {
+    in property <color> ink: Theme.ink;
+    width: 16px; height: 16px;
+    viewbox-width: 16; viewbox-height: 16;
+    commands: "M2.5 8.5l3 3 6-7";
+    stroke: root.ink;
+    stroke-width: 1.3px;
+    stroke-line-cap: round;
+}
+
+export component Check inherits Pressable {
+    in property <string> text;
+    in property <string> detail;
+    in property <length> size: 14px;
+    in property <bool> checked;
+    in property <bool> underlined;
+    callback toggled(bool);
+    clicked => { root.toggled(!root.checked); }
+    accessible-role: checkbox;
+    accessible-label: root.detail == "" ? root.text : root.text + ", " + root.detail;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    height: 32px;
+    HorizontalLayout {
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 16px; height: 16px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: root.checked ? Theme.accent : Theme.edge;
+                background: root.checked ? Theme.accent : transparent;
+                if root.checked: Path {
+                    x: 1px; y: 1px; width: 14px; height: 14px;
+                    viewbox-width: 14; viewbox-height: 14;
+                    commands: "M3 7.5l3 3 5.5-6.5";
+                    stroke: Theme.on-accent;
+                    stroke-width: 2px;
+                    stroke-line-cap: round;
+                }
+            }
+        }
+        Text { text: root.text; font-size: root.size; color: Theme.ink; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if root.detail != "": Text { text: root.detail; font-size: 13px; color: Theme.soft; vertical-alignment: center; }
+    }
+    if root.underlined: Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+}
+
+export component Input inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <string> label: root.placeholder;
+    callback edited();
+    callback accepted();
+    public function take-focus() { input.focus(); }
+    forward-focus: input;
+    height: 32px;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    clip: false;
+    if input.has-focus: Rectangle {
+        x: -5px; y: -5px; width: root.width + 10px; height: root.height + 10px;
+        border-radius: 12px; border-width: 3px; border-color: Theme.focus;
+    }
+    Rectangle {
+        x: 11px; width: parent.width - 22px;
+        clip: true;
+        if input.text == "" && input.preedit-text == "": Text { x: 0; text: root.placeholder; font-size: 14px; color: Theme.soft; vertical-alignment: center; height: 100%; }
+        input := TextInput {
+            x: min(0px, max(parent.width - self.width, parent.width - self.cursor-x - 8px));
+            width: max(parent.width, self.preferred-width);
+            height: 100%;
+            property <length> cursor-x;
+            cursor-position-changed(position) => { self.cursor-x = position.x; }
+            single-line: true;
+            font-size: 14px;
+            color: Theme.ink;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+            vertical-alignment: center;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            edited => { root.edited(); }
+            accepted => { root.accepted(); }
+        }
+    }
+}
+
+/// A box for several lines.
+export component Area inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <string> label: root.placeholder;
+    in property <length> size: 14px;
+    in property <length> sides: 11px;
+    in property <length> ends: 8px;
+    out property <length> needed: input.preferred-height + 2 * root.ends;
+    callback edited();
+    callback key(KeyEvent) -> EventResult;
+    key(event) => { reject }
+    public function take-focus() { input.focus(); }
+    public function to-end() { input.set-selection-offsets(1000000, 1000000); }
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Theme.edge;
+    if input.has-focus: Rectangle {
+        x: -5px; y: -5px; width: root.width + 10px; height: root.height + 10px;
+        border-radius: 12px; border-width: 3px; border-color: Theme.focus;
+    }
+    flick := Flickable {
+        x: root.sides; y: root.ends;
+        width: parent.width - 2 * root.sides;
+        height: parent.height - 2 * root.ends;
+        interactive: false;
+        content-height: max(self.height, input.preferred-height);
+        if input.text == "" && input.preedit-text == "": Words { x: 0; y: 0; width: flick.width; text: root.placeholder; font-size: root.size; color: Theme.soft; }
+        input := TextInput {
+            x: 0; y: 0;
+            width: flick.width;
+            height: flick.content-height;
+            single-line: false;
+            wrap: word-wrap;
+            font-size: root.size;
+            line-height-factor: Theme.lines(1.4);
+            color: Theme.ink;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            edited => { root.edited(); }
+            key-pressed(event) => { root.key(event) }
+            cursor-position-changed(position) => {
+                if (position.y + flick.content-y < 0px) { flick.content-y = -position.y; }
+                if (position.y + root.size * 1.6 + flick.content-y > flick.height) { flick.content-y = flick.height - position.y - root.size * 1.6; }
+            }
+        }
+    }
+}
+
+/// A frame around rows.
+export component Group inherits Rectangle {
+    background: Theme.group;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: 10px;
+    vertical-stretch: 0;
+    VerticalLayout { padding: 1px; @children }
+}
+
+/// A title with an explanation on the left and controls on the right.
+export component Row inherits Rectangle {
+    in property <string> title;
+    in property <string> sub;
+    in property <bool> bad;
+    in property <bool> last;
+    vertical-stretch: 0;
+    min-height: root.sub == "" ? 44px : 52px;
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px;
+        padding-top: 5px; padding-bottom: 6px;
+        spacing: 20px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Words { text: root.title; }
+            if root.sub != "": Words { text: root.sub; font-size: 13px; color: root.bad ? Theme.red : Theme.soft; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            HorizontalLayout { alignment: end; @children }
+        }
+    }
+    if !root.last: Rectangle { x: 14px; y: parent.height - 1px; width: parent.width - 28px; height: 1px; background: Theme.line; }
+}
+
+/// Everything in it can be reached by scrolling.
+export component Scroll inherits Rectangle {
+    in property <length> sides: 26px;
+    in property <length> ends: 22px;
+    in property <length> spacing;
+    in-out property <length> at <=> flick.content-y;
+    clip: true;
+    flick := Flickable {
+        interactive: false;
+        content-width: self.width;
+        content-height: max(self.height, content.preferred-height);
+        content := VerticalLayout {
+            width: flick.width;
+            padding-left: root.sides; padding-right: root.sides;
+            padding-top: root.ends; padding-bottom: root.ends;
+            spacing: root.spacing;
+            alignment: start;
+            @children
+        }
+    }
+    property <length> room: flick.height - 4px;
+    property <length> thumb: max(28px, root.room * (flick.height / flick.content-height));
+    if flick.content-height > flick.height + 1px: Rectangle {
+        x: parent.width - 10px; y: 2px; width: 10px; height: root.room;
+        handle := Rectangle {
+            x: 2px; width: 6px; height: root.thumb;
+            y: (root.room - root.thumb) * clamp(-flick.content-y / (flick.content-height - flick.height), 0, 1);
+            border-radius: 3px;
+            background: Theme.edge.with-alpha(bar.has-hover || bar.pressed ? 0.8 : 0.45);
+        }
+        bar := TouchArea {
+            property <length> from;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.from = self.mouse-y - handle.y;
+                    if (self.from < 0px || self.from > root.thumb) { self.from = root.thumb / 2; self.move(); }
+                }
+            }
+            moved => { self.move(); }
+            function move() {
+                flick.content-y = -(flick.content-height - flick.height) * clamp((self.mouse-y - self.from) / (root.room - root.thumb), 0, 1);
+            }
+        }
+    }
+}
+
+/// The smiling y. `open` is how far its mouth is open, and `awake` whether its eyes are.
+export component Logo {
+    in property <color> ink: Theme.lilac;
+    in property <float> open: 1;
+    in property <bool> awake: true;
+    property <float> unit: root.width / 344px;
+    height: root.width * 400 / 344;
+    for x in [10, 250]: Rectangle {
+        x: x * root.unit * 1px;
+        y: (root.awake ? 8 : 38) * root.unit * 1px;
+        width: 84px * root.unit;
+        height: (root.awake ? 84 : 26) * root.unit * 1px;
+        border-radius: self.height / 2;
+        background: root.ink;
+    }
+    Path {
+        x: 10px * root.unit; y: 130px * root.unit;
+        width: 324px * root.unit;
+        height: 262px * root.unit;
+        viewbox-x: 94; viewbox-y: 190; viewbox-width: 324; viewbox-height: 262;
+        // The mouth opens and closes, which squeezes only its height.
+        MoveTo { x: 94; y: 190; }
+        LineTo { x: 178; y: 190; }
+        ArcTo { x: 334; y: 190; radius-x: 78; radius-y: 78 * root.open; sweep: false; }
+        LineTo { x: 418; y: 190; }
+        LineTo { x: 418; y: 190 + 100 * root.open; }
+        ArcTo { x: 256; y: 190 + 262 * root.open; radius-x: 162; radius-y: 162 * root.open; sweep: true; }
+        LineTo { x: 256; y: 190 + 162 * root.open; }
+        ArcTo { x: 94; y: 190; radius-x: 162; radius-y: 162 * root.open; sweep: true; }
+        Close { }
+        fill: root.ink;
+    }
+}
+
+export enum Listening { starting, listening, finishing }
+
+/// The icon that shows a dictation is going on. It only moves while `active`.
+export component ListeningIcon inherits Rectangle {
+    in property <Listening> state;
+    in property <bool> active;
+    in property <bool> still;
+    property <int> tick;
+    width: 68px;
+    height: 44px;
+    border-radius: 22px;
+    background: #000000;
+    border-width: 1px;
+    border-color: #3a3a3a;
+    accessible-role: text;
+    accessible-label: root.state == Listening.finishing ? "Typing your words" : "Listening";
+    Timer {
+        // Enough for a small icon, and lighter than every frame.
+        interval: 33ms;
+        running: root.active && !root.still && root.state != Listening.starting;
+        triggered => { root.tick += 1; }
+    }
+    pure function between(from: float, to: float, part: float) -> float {
+        // Eases in and out.
+        from + (to - from) * (1 - cos(part * 180deg)) / 2
+    }
+    pure function yap(part: float) -> float {
+        part < 0.25 ? between(0.55, 1, part * 4) : part < 0.5 ? between(1, 0.7, part * 4 - 1) : part < 0.75 ? between(0.7, 1.05, part * 4 - 2) : between(1.05, 0.55, part * 4 - 3)
+    }
+    Logo {
+        x: 21px;
+        y: (parent.height - self.height) / 2;
+        width: 26px;
+        awake: root.state != Listening.finishing;
+        open: root.state == Listening.listening && !root.still ? yap(mod(root.tick * 33, 950) / 950) : 1;
+        opacity: root.state == Listening.finishing && !root.still ? between(1, 0.4, abs(mod(root.tick * 33, 1000) / 500 - 1)) : 1;
+    }
+}

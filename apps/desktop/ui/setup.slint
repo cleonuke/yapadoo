@@ -1,0 +1,184 @@
+// The three steps before the first dictation.
+import { Theme, System } from "theme.slint";
+import { Line, Words, Note, Heading, Button, Kind, KeyCap, Check, Input, Area, Scroll, Tick, ListeningIcon, Listening } from "widgets.slint";
+import { Data } from "data.slint";
+import { Steps } from "panes.slint";
+
+component Big inherits Heading { font-size: 22px; line-height-factor: Theme.lines(1.25); }
+component Under inherits Words { color: Theme.soft; line-height-factor: Theme.lines(1.5); }
+
+component Footer inherits Rectangle {
+    in property <string> left;
+    in property <string> next;
+    in property <bool> enabled: true;
+    callback go();
+    height: 60px;
+    vertical-stretch: 0;
+    Rectangle { y: 0; height: 1px; background: Theme.line; }
+    if Data.step == 1: Line { x: 28px; text: root.left; color: Theme.soft; }
+    if Data.step > 1: Button { x: 28px; width: self.min-width; text: "Back"; clicked => { Data.to-step(Data.step - 1); } }
+    Line { text: "Step " + Data.step + " of 3"; color: Theme.soft; }
+    Button { x: parent.width - self.width - 28px; width: self.min-width; text: root.next; kind: Kind.primary; enabled: root.enabled; clicked => { root.go(); } }
+}
+
+component Languages inherits VerticalLayout {
+    VerticalLayout {
+        padding-left: 28px; padding-right: 28px; padding-top: 24px;
+        vertical-stretch: 0;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                spacing: 4px;
+                horizontal-stretch: 1;
+                Big { text: "Which languages do you speak?"; }
+                Under { text: "Picked from your computer’s settings. Only these are downloaded."; }
+            }
+            VerticalLayout { alignment: start; find := Input { width: 180px; placeholder: "Search"; label: "Search languages"; edited => { Data.search-spoken(self.text); } } }
+        }
+    }
+    Rectangle { height: 18px; }
+    Scroll {
+        sides: 28px; ends: 0px;
+        vertical-stretch: 1;
+        if Data.spoken-none: Words { color: Theme.soft; text: "No match. Check the spelling, or try the English name."; }
+        GridLayout {
+            spacing-horizontal: 36px;
+            for language[i] in Data.spoken: Check {
+                row: floor(i / 2); col: mod(i, 2);
+                height: 41px;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                gap: -3px;
+                size: 15px;
+                underlined: true;
+                text: language.name; detail: language.detail; checked: language.ticked;
+                toggled(on) => { Data.tick-spoken(i, on); }
+            }
+            // So that a single match still takes up half of the width.
+            if Data.spoken.length == 1: Rectangle { row: 0; col: 1; horizontal-stretch: 1; preferred-width: 0px; }
+        }
+    }
+    Footer { left: Data.spoken-summary; next: Data.spoken-next; enabled: Data.spoken-any; go => { Data.download(); } }
+}
+
+component Permission inherits Rectangle {
+    in property <string> title;
+    in property <string> why;
+    in property <string> ask;
+    in property <bool> on;
+    callback asked();
+    min-height: 68px;
+    HorizontalLayout {
+        padding-top: 8px; padding-bottom: 8px;
+        spacing: 24px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Words { text: root.title; font-size: 15px; font-weight: 500; }
+            Words { text: root.why; color: Theme.soft; }
+        }
+        VerticalLayout {
+            alignment: center;
+            if root.on: HorizontalLayout { spacing: 6px; VerticalLayout { alignment: center; Tick {} } Line { text: "On"; } }
+            if !root.on: Button { text: root.ask; clicked => { root.asked(); } }
+        }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+}
+
+component Permissions inherits VerticalLayout {
+    property <bool> mac: Theme.system == System.macos;
+    Scroll {
+        sides: 28px; ends: 24px;
+        vertical-stretch: 1;
+        Big { text: root.mac ? "Let Yapadoo hear and type" : "Let Yapadoo hear you"; }
+        VerticalLayout { padding-top: 4px; padding-bottom: 14px; Under { text: "Your voice never leaves this computer."; } }
+        Permission { title: "Microphone"; why: Data.microphone-why; on: Data.microphone-on; ask: Theme.cased("Turn On…", "Turn on…"); asked => { Data.ask-microphone(); } }
+        if Data.microphone-error != "": VerticalLayout { padding-top: 8px; Note { color: Theme.red; text: Data.microphone-error; } }
+        if root.mac: Permission { title: Data.access; why: "Notices your key and puts your words in the app you’re using"; on: Data.typing-on; ask: "Open System Settings…"; asked => { Data.ask-access(); } }
+        if root.mac && Data.steps: VerticalLayout { padding-top: 10px; Steps {} }
+        if Data.wayland: VerticalLayout { padding-top: 8px; Note { text: Data.wayland-note(); } }
+        HorizontalLayout {
+            padding-top: 28px;
+            spacing: 12px;
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Words { text: Data.download-status; color: Data.download-failed ? Theme.red : Theme.soft; } }
+            if Data.download-failed: Button { text: Theme.cased("Try Again", "Try again"); clicked => { Data.download(); } }
+        }
+        VerticalLayout {
+            padding-top: 8px;
+            Rectangle {
+                height: 4px; border-radius: 2px; background: Theme.line; clip: true;
+                accessible-role: progress-indicator;
+                accessible-label: "Download";
+                accessible-value: round(Data.download-part * 100) + "%";
+                Rectangle { x: 0; width: parent.width * Data.download-part; background: Theme.accent; }
+            }
+        }
+    }
+    Footer { next: "Continue"; enabled: Data.microphone-on && (Data.typing-on || Data.partial || !root.mac); go => { Data.to-step(3); } }
+}
+
+component Practice inherits VerticalLayout {
+    property <bool> talking;
+    function talk(on: bool) {
+        if (on != root.talking) { root.talking = on; Data.talk(on); }
+    }
+    VerticalLayout {
+        padding-left: 28px; padding-right: 28px; padding-top: 24px;
+        vertical-stretch: 1;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                spacing: 4px;
+                horizontal-stretch: 1;
+                Big { text: Data.practice-title; }
+                Under { text: Data.practice-tip; accessible-role: text; accessible-label: self.text; }
+            }
+            VerticalLayout { alignment: start; Button { text: Data.recording == 0 ? "Press a key" : Theme.cased("Change Key…", "Change key…"); clicked => { Data.record-key(0); } } }
+        }
+        if Data.key-error != "": VerticalLayout { padding-top: 8px; Note { color: Theme.red; text: Data.key-error; } }
+        Rectangle { height: 20px; }
+        box := Area {
+            height: 130px; size: 16px; sides: 15px; ends: 13px;
+            placeholder: "Say anything"; label: "Your first dictation";
+            text <=> Data.practice-text;
+            edited => { Data.practice-edited(); }
+            init => { self.take-focus(); }
+        }
+        Rectangle { height: 20px; }
+        Rectangle {
+            height: 44px;
+            if Data.practicing >= 0: ListeningIcon {
+                active: true; still: Data.still;
+                state: Data.practicing == 0 ? Listening.starting : Data.practicing == 1 ? Listening.listening : Listening.finishing;
+            }
+            hold := KeyCap {
+                // The text goes to whatever has the focus, so that stays in the box.
+                text: "Hold to talk"; least: 150px; tall: 40px; size: 14px; by-tab: false;
+                x: (parent.width - self.width) / 2; y: 0;
+                width: 150px;
+                visible: Data.practicing < 0;
+                enabled: Data.practice-ready;
+                changed pressed => { box.take-focus(); talk(self.pressed); }
+            }
+        }
+        VerticalLayout {
+            padding-top: 12px;
+            Check { text: "Save my dictations on this computer, so I can find them later"; checked: Data.keep-history; toggled(on) => { Data.set-keep-history(on); } }
+        }
+    }
+    Footer { next: "Done"; enabled: Data.practiced; go => { Data.finish-setup(); } }
+}
+
+export component Setup inherits VerticalLayout {
+    if Theme.system == System.macos: Rectangle {
+        height: 40px;
+        vertical-stretch: 0;
+        Line { text: "Set Up Yapadoo"; font-weight: 500; }
+        Rectangle { y: 39px; height: 1px; background: Theme.line; }
+    }
+    if Data.step == 1: Languages {}
+    if Data.step == 2: Permissions {}
+    if Data.step == 3: Practice {}
+}

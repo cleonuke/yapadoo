@@ -6,9 +6,8 @@ use std::time::{Duration, Instant};
 
 use arboard::{Clipboard, ImageData};
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
-use tauri::{AppHandle, Manager};
 
-use crate::Yapadoo;
+use crate::App;
 use crate::permissions::{self, Permission};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,16 +28,15 @@ enum Previous {
 }
 
 /// Copies something the user asked to have copied.
-pub fn copy_for_user(app: &AppHandle, text: &str) -> Result<(), String> {
+pub fn copy_for_user(app: &App, text: &str) -> Result<(), String> {
     with_clipboard(app, |clipboard| {
         clipboard.set_text(text).map_err(|e| format!("The text couldn’t be copied: {e}"))
     })
 }
 
 /// Uses the one clipboard connection we keep, because on Linux what we copied disappears with it.
-pub fn with_clipboard<T>(app: &AppHandle, action: impl FnOnce(&mut Clipboard) -> Result<T, String>) -> Result<T, String> {
-    let state = app.state::<Yapadoo>();
-    let mut clipboard = state.clipboard.lock().expect("no code panics while holding the clipboard");
+pub fn with_clipboard<T>(app: &App, action: impl FnOnce(&mut Clipboard) -> Result<T, String>) -> Result<T, String> {
+    let mut clipboard = app.clipboard.lock().expect("no code panics while holding the clipboard");
     if clipboard.is_none() {
         *clipboard = Some(Clipboard::new().map_err(|e| format!("The clipboard isn’t available: {e}"))?);
     }
@@ -47,7 +45,7 @@ pub fn with_clipboard<T>(app: &AppHandle, action: impl FnOnce(&mut Clipboard) ->
 
 /// `replacing` undoes the paste before this one.
 /// Don't call this on the main thread: it waits for the main thread to press the keys.
-pub fn insert(app: &AppHandle, text: &str, replacing: bool) -> Result<Inserted, String> {
+pub fn insert(app: &App, text: &str, replacing: bool) -> Result<Inserted, String> {
     if permissions::accessibility() != Permission::Granted {
         with_clipboard(app, |clipboard| copy(clipboard, text))?;
         return Ok(Inserted::CopiedOnly);
@@ -57,7 +55,7 @@ pub fn insert(app: &AppHandle, text: &str, replacing: bool) -> Result<Inserted, 
         return Ok(Inserted::Blocked);
     }
     if replacing {
-        press(app, Z)?;
+        press(Z)?;
         sleep(Duration::from_millis(150));
     }
     with_clipboard(app, |clipboard| {
@@ -67,7 +65,7 @@ pub fn insert(app: &AppHandle, text: &str, replacing: bool) -> Result<Inserted, 
             clipboard.get_image().map_or(Previous::Other, Previous::Image)
         };
         copy(clipboard, text)?;
-        press(app, V)?;
+        press(V)?;
         // The other app reads the clipboard when it gets around to it.
         sleep(Duration::from_millis(400));
         // Leave it alone if something else was copied in the meantime.
@@ -115,10 +113,10 @@ const Z: u32 = if cfg!(target_os = "macos") {
 };
 
 /// Presses `key` with Command or Ctrl.
-fn press(app: &AppHandle, key: u32) -> Result<(), String> {
+fn press(key: u32) -> Result<(), String> {
     // macOS only allows looking up keys on the main thread.
     let (tx, rx) = sync_channel(1);
-    app.run_on_main_thread(move || {
+    slint::invoke_from_event_loop(move || {
         let _ = tx.send(press_now(key));
     })
     .map_err(|e| e.to_string())?;

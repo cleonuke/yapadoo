@@ -7,9 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use tauri::{AppHandle, Manager};
-
-use crate::Yapadoo;
+use crate::App;
 use crate::dictation::Command;
 use crate::settings::Settings;
 
@@ -25,15 +23,15 @@ pub struct Keys {
 pub use system::start;
 
 /// Listens for the keys in `settings` from now on.
-pub fn apply(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+pub fn apply(app: &App, settings: &Settings) -> Result<(), String> {
     let result = system::apply(app, settings);
-    let state = app.state::<Yapadoo>();
+    let state = app;
     *state.keys.error.lock().expect("no code panics while holding this") = result.clone().err();
     result
 }
 
 /// Stops listening while the user is choosing a new key.
-pub fn pause(app: &AppHandle) {
+pub fn pause(app: &App) {
     system::pause(app);
 }
 
@@ -44,8 +42,8 @@ impl Keys {
 }
 
 /// To be called when a recording starts and ends. In between, Esc cancels it instead of reaching other apps.
-pub fn set_recording(app: &AppHandle, recording: bool) {
-    app.state::<Yapadoo>().keys.recording.store(recording, Ordering::SeqCst);
+pub fn set_recording(app: &App, recording: bool) {
+    app.keys.recording.store(recording, Ordering::SeqCst);
     system::catch_escape(app, recording);
 }
 
@@ -55,8 +53,8 @@ fn shortcuts(settings: &Settings) -> impl Iterator<Item = (&str, Option<&str>)> 
     std::iter::once((settings.shortcut.as_str(), None)).chain(languages.map(|(code, keys)| (keys.as_str(), Some(code.as_str()))))
 }
 
-fn press(app: &AppHandle, language: Option<String>) {
-    let state = app.state::<Yapadoo>();
+fn press(app: &App, language: Option<String>) {
+    let state = app;
     let toggle = state.settings().toggle;
     let recording = state.keys.recording.swap(true, Ordering::SeqCst);
     let _ = state.dictation.send(if toggle && recording {
@@ -70,16 +68,16 @@ fn press(app: &AppHandle, language: Option<String>) {
     });
 }
 
-fn release(app: &AppHandle) {
-    let state = app.state::<Yapadoo>();
+fn release(app: &App) {
+    let state = app;
     if !state.settings().toggle {
         let _ = state.dictation.send(Command::Stop(Instant::now()));
     }
 }
 
 /// `quiet` if the user didn't mean to dictate at all.
-fn cancel(app: &AppHandle, quiet: bool) {
-    let _ = app.state::<Yapadoo>().dictation.send(Command::Cancel { quiet });
+fn cancel(app: &App, quiet: bool) {
+    let _ = app.dictation.send(Command::Cancel { quiet });
 }
 
 const UNUSABLE: &str = "Yapadoo can’t use that key. Try another one.";
@@ -111,11 +109,11 @@ mod system {
         }
     }
 
-    pub fn start(app: &AppHandle) {
+    pub fn start(app: &App) {
         let app = app.clone();
         std::thread::spawn(move || {
             loop {
-                let hidden = app.state::<Yapadoo>().keys.system.hidden.clone();
+                let hidden = app.keys.system.hidden.clone();
                 // Without full access, macOS may let us listen and then send nothing.
                 let allowed = permissions::accessibility() == Permission::Granted;
                 if allowed && let Ok(listener) = KeyboardListener::new_with_blocking(hidden) {
@@ -136,8 +134,8 @@ mod system {
         Spent,
     }
 
-    fn handle(app: &AppHandle, event: &KeyEvent, held: Held) -> Held {
-        let state = app.state::<Yapadoo>();
+    fn handle(app: &App, event: &KeyEvent, held: Held) -> Held {
+        let state = app;
         let recording = state.keys.recording.load(Ordering::SeqCst);
         if recording && event.is_key_down && event.key == Some(Key::Escape) {
             cancel(app, false);
@@ -207,7 +205,7 @@ mod system {
         }
     }
 
-    pub fn apply(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    pub fn apply(app: &App, settings: &Settings) -> Result<(), String> {
         let mut bindings: Vec<(Hotkey, Option<String>)> = Vec::new();
         for (keys, language) in shortcuts(settings) {
             let hotkey = parse(keys).ok_or(UNUSABLE)?;
@@ -216,7 +214,7 @@ mod system {
             }
             bindings.push((hotkey, language.map(Into::into)));
         }
-        let state = app.state::<Yapadoo>();
+        let state = app;
         let system = &state.keys.system;
         // Modifiers alone stay visible to other apps, so that they keep working as modifiers.
         *system.hidden.lock().expect("no code panics while holding this") =
@@ -225,8 +223,8 @@ mod system {
         Ok(())
     }
 
-    pub fn pause(app: &AppHandle) {
-        let state = app.state::<Yapadoo>();
+    pub fn pause(app: &App) {
+        let state = app;
         state
             .keys
             .system
@@ -237,8 +235,8 @@ mod system {
         state.keys.system.hidden.lock().expect("no code panics while holding this").clear();
     }
 
-    pub fn catch_escape(app: &AppHandle, on: bool) {
-        let state = app.state::<Yapadoo>();
+    pub fn catch_escape(app: &App, on: bool) {
+        let state = app;
         let bindings = state.keys.system.bindings.lock().expect("no code panics while holding this");
         let mut hidden = state.keys.system.hidden.lock().expect("no code panics while holding this");
         hidden.retain(|hotkey| hotkey.key != Some(Key::Escape));
@@ -307,33 +305,48 @@ mod system {
 mod system {
     use std::str::FromStr;
 
-    use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt as _, Modifiers, Shortcut, ShortcutEvent, ShortcutState};
+    use global_hotkey::hotkey::{Code, HotKey, Modifiers};
+    use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
     use super::*;
 
     #[derive(Default)]
     pub struct Keys {
+        /// Missing if there is no X11 to ask.
+        manager: Mutex<Option<GlobalHotKeyManager>>,
+        /// What is registered, besides Esc.
+        registered: Mutex<Vec<(HotKey, Option<String>)>>,
         /// The shortcut being held, by id.
         held: Mutex<Option<u32>>,
-        escape: Mutex<Vec<Shortcut>>,
+        escape: Mutex<Vec<HotKey>>,
     }
 
-    pub fn start(_: &AppHandle) {}
+    pub fn start(app: &App) {
+        match GlobalHotKeyManager::new() {
+            Ok(manager) => *lock(&app.keys.system.manager) = Some(manager),
+            Err(error) => eprintln!("shortcuts: {error}"),
+        }
+        let app = app.clone();
+        GlobalHotKeyEvent::set_event_handler(Some(move |event| handle(&app, event)));
+    }
 
-    pub fn handle(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
-        let state = app.state::<Yapadoo>();
-        let mut held = state.keys.system.held.lock().expect("no code panics while holding this");
-        match event.state() {
-            ShortcutState::Pressed if shortcut.key == Code::Escape => cancel(app, false),
-            ShortcutState::Pressed if held.is_none() => {
-                *held = Some(shortcut.id());
-                let settings = state.settings().clone();
-                let language = shortcuts(&settings)
-                    .find(|(keys, _)| Shortcut::from_str(keys).is_ok_and(|s| s == *shortcut))
-                    .and_then(|(_, language)| language.map(Into::into));
-                press(app, language);
+    fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+        value.lock().expect("no code panics while holding this")
+    }
+
+    fn handle(app: &App, event: GlobalHotKeyEvent) {
+        let system = &app.keys.system;
+        let mut held = lock(&system.held);
+        match event.state {
+            HotKeyState::Pressed if lock(&system.escape).iter().any(|key| key.id() == event.id) => cancel(app, false),
+            HotKeyState::Pressed if held.is_none() => {
+                let pressed = lock(&system.registered).iter().find(|(key, _)| key.id() == event.id).cloned();
+                if let Some((_, language)) = pressed {
+                    *held = Some(event.id);
+                    press(app, language);
+                }
             }
-            ShortcutState::Released if *held == Some(shortcut.id()) => {
+            HotKeyState::Released if *held == Some(event.id) => {
                 *held = None;
                 release(app);
             }
@@ -341,46 +354,51 @@ mod system {
         }
     }
 
-    pub fn apply(app: &AppHandle, settings: &Settings) -> Result<(), String> {
-        let shortcuts = app.global_shortcut();
-        shortcuts.unregister_all().map_err(|e| e.to_string())?;
-        let mut seen = Vec::new();
-        for (keys, _) in super::shortcuts(settings) {
-            let shortcut = Shortcut::from_str(keys).map_err(|_| UNUSABLE)?;
-            if seen.contains(&shortcut) {
+    pub fn apply(app: &App, settings: &Settings) -> Result<(), String> {
+        pause(app);
+        let system = &app.keys.system;
+        let manager = lock(&system.manager);
+        let manager = manager.as_ref().ok_or("Yapadoo can’t listen for keys on this desktop.")?;
+        for (keys, language) in shortcuts(settings) {
+            let key = HotKey::from_str(keys).map_err(|_| UNUSABLE)?;
+            if lock(&system.registered).iter().any(|(other, _)| *other == key) {
                 return Err(REPEATED.into());
             }
-            seen.push(shortcut);
-            shortcuts
-                .register(shortcut)
+            manager
+                .register(key)
                 .map_err(|_| "Another app already uses that key. Try another one.")?;
+            lock(&system.registered).push((key, language.map(Into::into)));
         }
         Ok(())
     }
 
-    pub fn pause(app: &AppHandle) {
-        let _ = app.global_shortcut().unregister_all();
+    pub fn pause(app: &App) {
+        let system = &app.keys.system;
+        let registered = std::mem::take(&mut *lock(&system.registered));
+        if let Some(manager) = &*lock(&system.manager) {
+            for (key, _) in registered {
+                let _ = manager.unregister(key);
+            }
+        }
     }
 
     /// Don't call this while handling a shortcut: registering one waits for that to end.
-    pub fn catch_escape(app: &AppHandle, on: bool) {
-        let state = app.state::<Yapadoo>();
-        let mut escape = state.keys.system.escape.lock().expect("no code panics while holding this");
-        for shortcut in escape.drain(..) {
-            let _ = app.global_shortcut().unregister(shortcut);
+    pub fn catch_escape(app: &App, on: bool) {
+        let system = &app.keys.system;
+        let manager = lock(&system.manager);
+        let Some(manager) = &*manager else { return };
+        for key in std::mem::take(&mut *lock(&system.escape)) {
+            let _ = manager.unregister(key);
         }
         if on {
-            let settings = state.settings().clone();
-            let held = shortcuts(&settings).filter_map(|(keys, _)| Shortcut::from_str(keys).ok().map(|s| s.mods));
-            for modifiers in held.chain([Modifiers::empty()]) {
-                let shortcut = Shortcut::new(Some(modifiers), Code::Escape);
-                if !escape.contains(&shortcut) && app.global_shortcut().register(shortcut).is_ok() {
-                    escape.push(shortcut);
+            let mut held: Vec<Modifiers> = lock(&system.registered).iter().map(|(key, _)| key.mods).collect();
+            held.push(Modifiers::empty());
+            for modifiers in held {
+                let key = HotKey::new(Some(modifiers), Code::Escape);
+                if !lock(&system.escape).contains(&key) && manager.register(key).is_ok() {
+                    lock(&system.escape).push(key);
                 }
             }
         }
     }
 }
-
-#[cfg(target_os = "linux")]
-pub use system::handle;

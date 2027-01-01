@@ -1,0 +1,146 @@
+import { Theme, System } from "theme.slint";
+import { Line, Words, Button, Kind, Check, Scroll, Logo } from "widgets.slint";
+import { Data, Dialog } from "data.slint";
+
+component Written inherits Text {
+    in property <length> baseline;
+    y: root.baseline - self.ascent-guess;
+    property <length> ascent-guess: self.preferred-height * 0.79;
+    color: Theme.plum;
+    overflow: elide;
+}
+
+/// Shows a level to other people. `unit` is one pixel of the design.
+export component Card inherits Rectangle {
+    in property <length> unit: 1px;
+    in property <string> name;
+    in property <string> words;
+    in property <string> favorites;
+    property <length> left: 111 * root.unit;
+    property <length> top: (root.favorites == "" ? 60 : 48) * root.unit;
+    width: 338 * root.unit;
+    height: 125 * root.unit;
+    background: Theme.lilac;
+    accessible-role: image;
+    accessible-label: root.name + ", " + root.words;
+    Logo { x: 20 * root.unit; y: 20 * root.unit; width: 344 * 0.2122 * root.unit; ink: Theme.plum; }
+    Written { x: root.left; width: 211 * root.unit; baseline: root.top; text: root.name; font-size: 26 * root.unit; font-weight: 600; }
+    Written { x: root.left; width: 211 * root.unit; baseline: root.top + 22 * root.unit; text: root.words; font-size: 14 * root.unit; }
+    if root.favorites != "": Written { x: root.left; width: 211 * root.unit; baseline: root.top + 50 * root.unit; text: root.favorites; font-size: 14 * root.unit; }
+}
+
+component Sheet inherits Rectangle {
+    in property <string> title;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: Theme.sheet-edge;
+    background: Theme.page;
+    VerticalLayout {
+        padding: 21px;
+        Words { text: root.title; font-size: 15px; font-weight: 600; }
+        @children
+    }
+}
+
+component Explanation inherits VerticalLayout {
+    in property <string> text;
+    padding-top: 4px;
+    Words { text: root.text; color: Theme.soft; line-height-factor: Theme.lines(1.45); }
+}
+
+component Buttons inherits HorizontalLayout {
+    padding-top: 18px;
+    spacing: 8px;
+    alignment: end;
+}
+
+export component Dialogs inherits Rectangle {
+    property <bool> win: Theme.system == System.windows;
+    background: #00000066;
+    // Nothing behind a dialog can be clicked.
+    TouchArea { scroll-event(event) => { accept } }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { Data.close(); return accept; }
+            reject
+        }
+        if Data.dialog == Dialog.levels: Sheet {
+            title: "All levels"; width: 340px; height: self.preferred-height;
+            for level[i] in Data.all-levels: Rectangle {
+                height: 32px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Line { width: 20px; height: 31px; text: i + 1; font-weight: i == Data.level ? 600 : 400; color: i <= Data.level ? Theme.ink : Theme.soft; }
+                    Line { height: 31px; horizontal-stretch: 1; text: level.name; font-weight: i == Data.level ? 600 : 400; color: i <= Data.level ? Theme.ink : Theme.soft; }
+                    Line { height: 31px; text: level.from; font-weight: i == Data.level ? 600 : 400; color: i <= Data.level ? Theme.ink : Theme.soft; }
+                }
+                Rectangle { y: 31px; height: 1px; background: Theme.line; }
+            }
+            Buttons { Button { text: "Done"; kind: Kind.primary; clicked => { Data.close(); } } }
+        }
+        if Data.dialog == Dialog.share: Sheet {
+            title: "Share your level"; width: 380px; height: self.preferred-height;
+            VerticalLayout {
+                padding-top: 16px; padding-bottom: 12px;
+                Rectangle {
+                    width: 338px; height: 125px;
+                    border-radius: 10px;
+                    clip: true;
+                    Card { name: Data.level-name; words: Data.card-words; favorites: Data.include-favorites ? Data.card-favorites : ""; }
+                }
+            }
+            if Data.card-favorites != "": Check { text: "Include my most used words"; checked: Data.include-favorites; toggled(on) => { Data.include-favorites = on; Data.share(); } }
+            Buttons {
+                if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+                Button { text: Data.card-copied ? "Copied" : Theme.cased("Copy Image", "Copy image"); kind: Kind.primary; clicked => { Data.copy-card(); } }
+                if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+            }
+        }
+        if Data.dialog == Dialog.clear: Sheet {
+            title: Theme.cased("Clear Your History?", "Clear your history?"); width: 380px; height: self.preferred-height;
+            Explanation { text: "This deletes every saved dictation and your most used words. You can’t undo it. Your level stays."; }
+            Buttons {
+                if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+                Button { text: Theme.cased("Clear History", "Clear history"); tall: 32px; kind: Kind.danger; clicked => { Data.close(); Data.clear-history(); } }
+                if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+            }
+        }
+        if Data.dialog == Dialog.turn-off: Sheet {
+            title: Theme.cased("Turn Off History?", "Turn off history?"); width: 400px; height: self.preferred-height;
+            Explanation { text: "New dictations won’t be saved. What should happen to the ones you already have?"; }
+            Buttons {
+                if root.win: Button { text: "Keep them"; kind: Kind.primary; clicked => { Data.close(); Data.turn-off-history(false); } }
+                if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+                Button { text: Theme.cased("Delete Them", "Delete them"); tall: 32px; kind: Kind.danger; clicked => { Data.close(); Data.turn-off-history(true); } }
+                if !root.win: Button { text: "Keep Them"; kind: Kind.primary; clicked => { Data.close(); Data.turn-off-history(false); } }
+                if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+            }
+        }
+        if Data.dialog == Dialog.erase: Sheet {
+            title: Theme.cased("Delete All Your Files?", "Delete all your files?"); width: 380px; height: self.preferred-height;
+            Explanation { text: "This deletes your languages, history, level, words and settings from this computer, then closes Yapadoo. You can’t undo it."; }
+            Buttons {
+                if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+                Button { text: Theme.cased("Delete and Quit", "Delete and quit"); tall: 32px; kind: Kind.danger; clicked => { Data.close(); Data.erase(); } }
+                if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+            }
+        }
+        if Data.dialog == Dialog.languages: Sheet {
+            title: "Add a language"; width: 400px; height: self.preferred-height;
+            Rectangle { height: 10px; }
+            Scroll {
+                height: 262px; sides: 0px; ends: 0px;
+                for language[i] in Data.offered: HorizontalLayout {
+                    padding-right: 14px;
+                    Check { height: 38px; gap: -3px; underlined: true; text: language.name; detail: language.detail; checked: language.ticked; toggled(on) => { Data.tick-offered(i, on); } }
+                }
+            }
+            Buttons {
+                if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+                Button { text: Data.add-label; kind: Kind.primary; enabled: Data.can-add; clicked => { Data.close(); Data.add-languages(); } }
+                if root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
+            }
+        }
+    }
+}

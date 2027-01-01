@@ -1,0 +1,185 @@
+import "fonts/HindSiliguri-400.ttf";
+import "fonts/HindSiliguri-500.ttf";
+import "fonts/HindSiliguri-600.ttf";
+import { Palette } from "std-widgets.slint";
+import { Theme, System, Look } from "theme.slint";
+import { Logo, ListeningIcon, Listening, Button, Kind, Pressable } from "widgets.slint";
+import { Data, Dialog, Counted, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing } from "data.slint";
+import { ProgressPane, HistoryPane, WordsPane, GeneralPane, AboutPane, LanguagesPane, KeysPane } from "panes.slint";
+import { Setup } from "setup.slint";
+import { Dialogs, Card } from "dialogs.slint";
+
+export { Theme, System, Look, Data, Dialog, Counted, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing, Listening }
+
+component Tab inherits Pressable {
+    in property <string> name;
+    in property <string> icon;
+    property <bool> here: Data.pane == root.name;
+    accessible-role: tab;
+    accessible-label: root.name;
+    accessible-item-selected: root.here;
+    accessible-action-default => { root.clicked(); }
+    radius: 6px;
+    height: 32px;
+    clicked => { Data.go(root.name); }
+    Rectangle { border-radius: 6px; background: root.here ? Theme.tint : transparent; }
+    if root.here && Theme.system == System.windows: Rectangle { x: 0; y: 8px; width: 3px; height: 16px; border-radius: 2px; background: Theme.accent; }
+    Path {
+        x: 10px; y: 8px; width: 16px; height: 16px;
+        viewbox-width: 16; viewbox-height: 16;
+        commands: root.icon;
+        stroke: Theme.ink; stroke-width: 1.3px; stroke-line-cap: round;
+    }
+    Text { x: 35px; height: 100%; text: root.name; font-size: 14px; color: Theme.ink; vertical-alignment: center; }
+}
+
+export component MainWindow inherits Window {
+    title: "Yapadoo";
+    icon: @image-url("../icons/128x128.png");
+    preferred-width: 760px;
+    preferred-height: 540px;
+    min-width: 700px;
+    min-height: 480px;
+    background: Theme.page;
+    default-font-size: 14px;
+    /// How tall a line of the system's font is, compared to its size.
+    out property <float> natural-line: probe.preferred-height / 100px;
+    probe := Text { visible: false; font-size: 100px; text: "x"; }
+
+    if !Data.all-set: Setup { width: 100%; height: 100%; }
+    if Data.all-set: HorizontalLayout {
+        Rectangle {
+            width: 184px;
+            background: Theme.panel;
+            accessible-role: tab-list;
+            VerticalLayout {
+                padding: 10px;
+                padding-top: Theme.system == System.macos ? 46px : 14px;
+                padding-right: 11px;
+                padding-bottom: 14px;
+                spacing: 2px;
+                Tab { name: "Progress"; icon: "M3 13V9M8 13V3M13 13V6"; }
+                Tab { name: "History"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 5v3.3l2 1.5"; }
+                Tab { name: "Words"; icon: "M3 4h10M3 8h10M3 12h6"; }
+                Rectangle { height: 12px; }
+                Tab { name: "General"; icon: "M2 5h7M13 5h1M2 11h1M7 11h7M11 3v4M5 9v4"; }
+                Tab { name: "Languages"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c4 4 4 8 0 12M8 2c-4 4-4 8 0 12"; }
+                Tab { name: "Keys"; icon: "M2 4h12v8H2zM5 7h.01M8 7h.01M11 7h.01M5.5 9.5h5"; }
+                Rectangle { vertical-stretch: 1; }
+                Tab { name: "About"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 7.5v3.2M8 5.2h.01"; }
+            }
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if Data.pane == "Progress": ProgressPane { width: 100%; height: 100%; }
+            if Data.pane == "History": HistoryPane { width: 100%; height: 100%; }
+            if Data.pane == "Words": WordsPane { width: 100%; height: 100%; }
+            if Data.pane == "General": GeneralPane { width: 100%; height: 100%; }
+            if Data.pane == "Languages": LanguagesPane { width: 100%; height: 100%; }
+            if Data.pane == "Keys": KeysPane { width: 100%; height: 100%; }
+            if Data.pane == "About": AboutPane { width: 100%; height: 100%; }
+        }
+    }
+    // The page continues under the window's title bar, which still has to move the window.
+    if Theme.system == System.macos: TouchArea {
+        x: 0; y: 0; width: 100%; height: 28px;
+        pointer-event(event) => { if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { Data.drag(); } }
+    }
+    dialogs := PopupWindow {
+        x: 0; y: 0; width: root.width; height: root.height;
+        close-policy: no-auto-close;
+        Dialogs { width: 100%; height: 100%; }
+    }
+    property <Dialog> dialog: Data.dialog;
+    changed dialog => {
+        if (self.dialog == Dialog.none) { dialogs.close(); } else { dialogs.show(); }
+    }
+}
+
+/// The small window that shows Yapadoo is listening.
+export component Overlay inherits Window {
+    in property <bool> active;
+    in property <bool> still;
+    in property <Listening> state;
+    in property <string> notice;
+    in property <string> action;
+    in property <bool> cheerful;
+    callback act();
+    title: "Yapadoo";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 520px;
+    height: 60px;
+    default-font-size: 14px;
+    if root.active && root.notice == "": ListeningIcon { y: 8px; state: root.state; active: root.active; still: root.still; }
+    if root.active && root.notice != "": Rectangle {
+        y: 14px;
+        width: min(root.width, content.preferred-width);
+        height: 38px;
+        border-radius: 19px;
+        background: #000000;
+        border-width: 1px;
+        border-color: #3a3a3a;
+        accessible-role: text;
+        accessible-label: root.notice;
+        content := HorizontalLayout {
+            padding-left: 17px; padding-right: 17px;
+            spacing: 12px;
+            if root.cheerful: VerticalLayout { alignment: center; Logo { width: 21px; } }
+            Text { text: root.notice; color: #f3f3f3; vertical-alignment: center; }
+            if root.action != "": TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.act(); }
+                accessible-role: button;
+                accessible-label: root.action;
+                accessible-action-default => { root.act(); }
+                min-width: label.preferred-width;
+                label := Text { text: root.action; color: Theme.lilac; font-weight: 600; height: 100%; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
+/// The card as a picture to paste elsewhere, three times as large so that it stays sharp.
+export component Picture inherits Window {
+    in property <string> name <=> card.name;
+    in property <string> words <=> card.words;
+    in property <string> favorites <=> card.favorites;
+    width: 1014px;
+    height: 375px;
+    card := Card { unit: 3px; }
+}
+
+export component Tray inherits SystemTrayIcon {
+    in property <bool> mac;
+    in property <bool> win;
+    in property <bool> several;
+    in property <bool> detect;
+    in property <[string]> languages;
+    in property <int> only: -1;
+    in property <bool> has-last;
+    in property <string> update;
+    callback pick(int);
+    callback copy();
+    callback open(string);
+    callback quit();
+    tooltip: "Yapadoo";
+    title: "Yapadoo";
+    // On a Mac, any click opens the menu.
+    clicked => { if !root.mac { root.open("Progress"); } }
+    icon: !root.mac ? @image-url("../icons/32x32.png") : Palette.color-scheme == ColorScheme.dark ? @image-url("../icons/tray-light.png") : @image-url("../icons/tray.png");
+    Menu {
+        if root.several: MenuItem { title: root.win ? "Detect language" : "Detect Language"; checkable: true; checked: root.detect; activated => { root.pick(-1); } }
+        for name[i] in root.languages: MenuItem { title: name + (root.win ? " only" : " Only"); checkable: true; checked: i == root.only; activated => { root.pick(i); } }
+        if root.several: MenuSeparator {}
+        MenuItem { title: root.win ? "Copy last dictation" : "Copy Last Dictation"; enabled: root.has-last; activated => { root.copy(); } }
+        MenuSeparator {}
+        if root.update != "": MenuItem { title: "Update to " + root.update + "…"; activated => { root.open("About"); } }
+        MenuItem { title: "Open Yapadoo"; activated => { root.open("Progress"); } }
+        MenuItem { title: root.mac ? "Settings…" : "Settings"; activated => { root.open("General"); } }
+        MenuItem { title: "About Yapadoo"; activated => { root.open("About"); } }
+        MenuItem { title: root.mac ? "Quit Yapadoo" : root.win ? "Exit" : "Quit"; activated => { root.quit(); } }
+    }
+}

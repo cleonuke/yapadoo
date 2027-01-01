@@ -1,0 +1,171 @@
+// What the window shows, filled in by src/window, and what it asks for.
+
+export struct Counted { word: string, count: string }
+export struct LevelRow { name: string, from: string }
+export struct Dictation {
+    /// Its day, above the first one of each.
+    day: string,
+    text: string,
+    /// The time and language.
+    detail: string,
+    editing: bool,
+    copied: bool,
+}
+export struct Learned { meant: string, why: string, heard: string }
+export struct Chosen { name: string, detail: string, english: string }
+export struct Offered { name: string, detail: string, ticked: bool }
+export struct KeyRow { title: string, keys: string, label: string }
+export struct Missing { title: string, why: string }
+
+export enum Dialog { none, levels, share, clear, turn-off, languages, erase }
+
+export global Data {
+    in property <string> version;
+    in property <bool> all-set;
+    in-out property <string> pane: "Progress";
+    callback go(string);
+    callback drag();
+
+    // Progress
+    in property <bool> levels: true;
+    in property <int> level;
+    in property <string> level-name;
+    in property <string> level-left;
+    in property <float> level-part;
+    in property <[LevelRow]> all-levels;
+    in property <string> week;
+    in property <string> saved;
+    in property <string> best;
+    in property <[Counted]> favorites;
+    in property <bool> keep-history: true;
+    in property <string> card-words;
+    in property <string> card-favorites;
+    in-out property <bool> include-favorites: true;
+    in property <bool> card-copied;
+    callback share();
+    callback copy-card();
+
+    // History
+    in property <[Dictation]> dictations;
+    in property <bool> any-history;
+    in property <bool> more-history;
+    in property <string> history-status;
+    in property <string> history-empty;
+    in property <bool> deleted;
+    in property <string> edit-error;
+    in-out property <string> edited-text;
+    in-out property <string> search;
+    callback searched();
+    callback set-keep-history(bool);
+    callback copy-entry(int);
+    callback edit-entry(int);
+    callback delete-entry(int);
+    callback save-edit();
+    callback cancel-edit();
+    callback undo-delete();
+    callback show-more();
+    callback clear-history();
+    callback turn-off-history(bool);
+
+    // Words
+    in property <[string]> words;
+    in property <[Learned]> learned;
+    callback add-word(string);
+    callback remove-word(int);
+    callback forget(int);
+
+    // General
+    in property <bool> start-at-login;
+    in property <bool> tray;
+    in property <bool> sounds;
+    in property <bool> check-updates;
+    in property <bool> can-update;
+    in property <bool> installs-updates;
+    in property <string> update;
+    in property <string> update-text;
+    in property <bool> updating;
+    in property <string> general-error;
+    callback set-start-at-login(bool);
+    callback set-tray(bool);
+    callback set-sounds(bool);
+    callback set-levels(bool);
+    callback set-check-updates(bool);
+    callback check-for-update();
+    callback install-update();
+    callback set-look(int);
+    callback quit();
+    /// Deletes everything Yapadoo saved on this computer.
+    callback erase();
+
+    // Languages
+    in property <[Chosen]> languages;
+    in property <string> adding;
+    in property <string> adding-status;
+    in property <bool> adding-failed;
+    in property <bool> detect;
+    in property <string> detect-note;
+    in property <string> removed;
+    in property <[Offered]> offered;
+    in property <string> add-label;
+    in property <bool> can-add;
+    callback remove-language(int);
+    callback undo-remove();
+    callback try-again();
+    callback set-detect(bool);
+    callback offer-languages();
+    callback tick-offered(int, bool);
+    callback add-languages();
+
+    // Keys
+    in property <[Missing]> missing;
+    in property <string> access;
+    in property <bool> steps;
+    in property <bool> partial;
+    in property <bool> wayland;
+    in property <bool> toggle;
+    in property <[KeyRow]> keys;
+    in property <int> recording: -1;
+    in property <string> key-error;
+    callback set-toggle(bool);
+    callback record-key(int);
+    callback fix(int);
+
+    // Setup
+    in property <int> step: 1;
+    in property <[Offered]> spoken;
+    in property <string> spoken-summary;
+    in property <string> spoken-next;
+    in property <bool> spoken-any;
+    in property <bool> spoken-none;
+    in property <bool> microphone-on;
+    in property <string> microphone-why;
+    in property <string> microphone-error;
+    in property <bool> typing-on;
+    in property <string> download-status;
+    in property <bool> download-failed;
+    in property <float> download-part;
+    in property <string> practice-title;
+    in property <string> practice-tip;
+    in property <bool> practice-ready;
+    in property <bool> practiced;
+    /// What a practice dictation is doing: -1 nothing, 0 starting, 1 listening, 2 finishing.
+    in property <int> practicing: -1;
+    in-out property <string> practice-text;
+    callback to-step(int);
+    callback search-spoken(string);
+    callback tick-spoken(int, bool);
+    callback download();
+    callback ask-microphone();
+    callback ask-access();
+    callback talk(bool);
+    callback practice-edited();
+    callback finish-setup();
+
+    in property <bool> still;
+    in property <Dialog> dialog;
+    callback open(Dialog);
+    callback close();
+    public pure function wayland-note() -> string {
+        "Your desktop uses Wayland, where the keys and typing only reach some apps for now. If your login screen offers an X11 or Xorg session, choose that one."
+    }
+}

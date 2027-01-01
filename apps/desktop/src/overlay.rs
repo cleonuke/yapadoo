@@ -3,20 +3,17 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use slint::winit_030::WinitWindowAccessor as _;
+use slint::winit_030::winit::window::Window;
 
-const LABEL: &str = "overlay";
-const WIDTH: f64 = 520.0;
-// GTK makes a web view at least this tall. Everything is at the bottom of the window.
-const HEIGHT: f64 = if cfg!(target_os = "linux") { 200.0 } else { 60.0 };
-const MARGIN: f64 = 24.0;
+use crate::window::{self, Ui};
+use crate::{App, sys};
 
 /// Counts how often it was shown, so that an old timer doesn't hide a new dictation.
 static SHOWN: AtomicUsize = AtomicUsize::new(0);
 
 /// Something the user should know, in a few words.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub struct Notice {
     pub text: String,
     /// What a button next to it offers, with its label.
@@ -25,8 +22,7 @@ pub struct Notice {
     pub cheerful: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     /// Copy the last dictation.
     Copy,
@@ -64,70 +60,49 @@ impl From<String> for Notice {
 }
 
 /// Shows a notice, for long enough to read it and use its button.
-pub fn notify(app: &AppHandle, notice: Notice) {
+pub fn notify(app: &App, notice: Notice) {
     let has_action = notice.action.is_some();
     show(app, has_action);
-    let _ = app.emit_to(LABEL, "notice", notice);
+    window::with(move |ui| {
+        ui.overlay.set_notice(notice.text.into());
+        ui.overlay.set_cheerful(notice.cheerful);
+        let (label, action) = notice.action.unzip();
+        ui.overlay.set_action(label.unwrap_or_default().into());
+        ui.offer = action;
+    });
     hide_after(app, Duration::from_millis(if has_action { 6000 } else { 2600 }));
 }
 
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay.html".into()))
-        .title("Yapadoo")
-        .inner_size(WIDTH, HEIGHT)
-        .resizable(false)
-        .decorations(false)
-        .transparent(true)
-        .shadow(false)
-        .always_on_top(true)
-        .visible_on_all_workspaces(true)
-        .skip_taskbar(true)
-        .focused(false)
-        .focusable(false)
-        .visible(false)
-        .build()?;
-    Ok(())
-}
-
 /// Shows it at the bottom of the screen the pointer is on. Unless it is `clickable`, clicks go to whatever is underneath.
-pub fn show(app: &AppHandle, clickable: bool) {
+pub fn show(_: &App, clickable: bool) {
     SHOWN.fetch_add(1, Ordering::SeqCst);
-    on_main_thread(app, move |window| {
-        let pointer = window.cursor_position().ok();
-        let monitor = pointer
-            .and_then(|p| window.monitor_from_point(p.x, p.y).ok().flatten())
-            .or_else(|| window.primary_monitor().ok().flatten());
-        if let Some(monitor) = monitor {
-            let (area, scale) = (monitor.work_area(), monitor.scale_factor());
-            let x = f64::from(area.position.x) + (f64::from(area.size.width) - WIDTH * scale) / 2.0;
-            let y = f64::from(area.position.y) + f64::from(area.size.height) - (HEIGHT + MARGIN) * scale;
-            let _ = window.set_position(PhysicalPosition::new(x, y));
-        }
-        let _ = window.show();
-        // Linux only accepts this for a window that has been shown.
-        let _ = window.set_ignore_cursor_events(!clickable);
+    window::with(move |ui| {
+        ui.overlay.set_notice("".into());
+        ui.overlay.set_still(sys::prefers_still());
+        ui.overlay.set_active(true);
+        on_window(ui, |window| {
+            let _ = window.set_cursor_hittest(clickable);
+            sys::show_overlay(window);
+            window.request_redraw();
+        });
     });
 }
 
-pub fn hide_after(app: &AppHandle, delay: Duration) {
+pub fn hide_after(_: &App, delay: Duration) {
     let shown = SHOWN.load(Ordering::SeqCst);
-    let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(delay);
-        on_main_thread(&app, move |window| {
+        window::with(move |ui| {
             if SHOWN.load(Ordering::SeqCst) == shown {
-                let _ = window.hide();
-                let _ = window.emit_to(LABEL, "hidden", ());
+                // Ends the animation, which would otherwise go on in the hidden window.
+                ui.overlay.set_active(false);
+                on_window(ui, sys::hide_overlay);
             }
         });
     });
 }
 
-fn on_main_thread(app: &AppHandle, action: impl FnOnce(&WebviewWindow) + Send + 'static) {
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(window) = handle.get_webview_window(LABEL) {
-            action(&window);
-        }
-    });
+fn on_window(ui: &Ui, action: impl FnOnce(&Window)) {
+    use slint::ComponentHandle as _;
+    ui.overlay.window().with_winit_window(action);
 }
