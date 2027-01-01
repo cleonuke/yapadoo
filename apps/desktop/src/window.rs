@@ -186,7 +186,9 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
         selector
     };
     selector.select()?;
-    use_our_bangla();
+    let mut spoken = app.settings().languages;
+    spoken.extend(settings::system_languages().into_iter().map(String::from));
+    choose_fonts(&spoken);
 
     let main = MainWindow::new()?;
     NEXT_IS_OVERLAY.set(true);
@@ -353,7 +355,10 @@ fn only_plain_letters_get_more_room() {
 }
 
 /// Many computers have no good font for Bangla, so it comes with the app.
-fn use_our_bangla() {
+///
+/// On Windows, Slint looks for Chinese and Japanese letters in a single font, which may only know those of one language.
+/// So the fonts of both are named here, the one the user is likelier to read first.
+fn choose_fonts(spoken: &[String]) {
     use slint::fontique_012::fontique::{Blob, FontInfoOverride, GenericFamily};
     let mut fonts = slint::fontique_012::shared_collection();
     let files: [&'static [u8]; 3] = [
@@ -375,8 +380,19 @@ fn use_our_bangla() {
     }
     if let Some(ours) = fonts.family_id("Hind Siliguri") {
         families.insert(families.len().min(1), ours);
-        fonts.set_generic_families(GenericFamily::SystemUi, families.into_iter());
     }
+    if cfg!(windows) {
+        let mut names = ["Microsoft YaHei", "Yu Gothic"];
+        if spoken
+            .iter()
+            .find(|code| *code == "ja" || code.starts_with("zh"))
+            .is_some_and(|code| code == "ja")
+        {
+            names.reverse();
+        }
+        families.extend(names.iter().filter_map(|name| fonts.family_id(name)));
+    }
+    fonts.set_generic_families(GenericFamily::SystemUi, families.into_iter());
 }
 
 fn connect(data: &Data) {
