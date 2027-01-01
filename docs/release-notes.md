@@ -4,7 +4,7 @@ Yapadoo's windows are rebuilt as a real desktop app, without a web page inside, 
 
 **New**
 
-- **Home.** Your words, the time you saved and your days in a row, with everything you dictated below. Languages, keys and history now have their pages under **Settings**.
+- **Home.** Your level, your words, the time you saved and your days in a row, with everything you dictated below. Languages, keys and history now have their pages under **Settings**.
 - **Any shortcut you like.** Choose one key, several together, or a middle or side button of your mouse. You can also add a second key for talking.
 - **Updates.** Yapadoo looks for a new version once a day and shows a small notice when there is one. You can turn that off.
 - **About.** Your version, a button to look for updates, and the licenses.

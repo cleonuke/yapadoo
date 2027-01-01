@@ -634,15 +634,14 @@ impl Ui {
             },
         });
         fill(&self.models.levels, rows.collect());
-        data.set_to_next(LEVELS.get(level + 1).map_or("The top level".into(), |(next, to)| {
-            format!("{} to {next}", local::number(to - words)).into()
-        }));
         data.set_spoke(words > 0);
         data.set_total(count.as_str().into());
         data.set_saved(local::duration(words as f64 / TYPING - words as f64 / SPEAKING).into());
         data.set_best(local::number(totals.days.values().copied().max().unwrap_or(0)).into());
         let today = Local::now().date_naive();
-        data.set_streak(local::plural(local::streak(&totals.days, today), "day").into());
+        let streak = local::streak(&totals.days, today);
+        data.set_streak(local::plural(streak, "day").into());
+        data.set_streak_days(local::number(streak).into());
         let week: Vec<_> = (0..7)
             .rev()
             .filter_map(|back| today.checked_sub_days(chrono::Days::new(back)))

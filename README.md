@@ -54,7 +54,7 @@ Most people talk much faster than they type. Dictation apps that make use of tha
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
-        <img src="docs/images/home-light.png" alt="The Home screen: words, time saved and days in a row, with dictations in English and Bangla below" />
+        <img src="docs/images/home-light.png" alt="The Home screen: level 5, Yapper, with words, time saved and day streak, with dictations in English and Bangla below" />
       </picture>
     </td>
     <td width="50%">

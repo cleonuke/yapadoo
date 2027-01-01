@@ -21,38 +21,59 @@ component HeroStat inherits VerticalLayout {
     in property <string> text;
     horizontal-stretch: 1;
     preferred-width: 0px;
-    Line { text: root.value; font-size: 22px; font-weight: 600; color: Theme.on-hero; }
+    Line { text: root.value; font-size: 18px; font-weight: 600; color: Theme.on-hero; }
     Line { text: root.text; font-size: 13px; color: Theme.on-hero; opacity: 0.75; }
 }
 
-/// How much was said so far. Opens the details.
+/// The logo, filled up as far as the way to the next level.
+component LevelLogo inherits Rectangle {
+    height: self.width * 1.1628;
+    accessible-role: image;
+    accessible-label: "Level " + (Data.level + 1);
+    Logo { x: 0; y: 0; width: parent.width; ink: Theme.on-hero.with-alpha(0.15); }
+    Rectangle {
+        x: 0; y: parent.height * (1 - Data.level-part);
+        width: parent.width; height: parent.height * Data.level-part;
+        clip: true;
+        Logo { x: 0; y: -parent.y; width: parent.width; ink: Theme.accent; }
+    }
+}
+
+/// The level, and how much was said so far. Opens the details.
 component Hero inherits Pressable {
     height: content.preferred-height;
     vertical-stretch: 0;
     radius: 16px;
     accessible-role: button;
-    accessible-label: Data.total + " words, " + Data.saved + " saved, " + Data.streak + " in a row";
+    accessible-label: (Data.levels ? "Level " + (Data.level + 1) + ", " + Data.level-name + ", " + Data.level-left + ", " : "") + Data.total + " words, " + Data.saved + " saved, " + Data.streak + " in a row";
     accessible-action-default => { root.clicked(); }
     clicked => { Data.go("Progress"); }
     Rectangle { border-radius: 16px; background: Theme.hero; }
     content := VerticalLayout {
         padding: 18px; padding-left: 20px; padding-right: 20px;
-        spacing: 14px;
+        spacing: 16px;
+        if Data.levels: VerticalLayout {
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 16px;
+                LevelLogo { width: 51.6px; }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Line { text: "Level " + (Data.level + 1); font-size: 13px; color: Theme.on-hero; opacity: 0.75; }
+                    Line { text: Data.level-name; font-size: 24px; height: 29px; font-weight: 600; color: Theme.on-hero; }
+                    Line { text: Data.level-left; font-size: 13px; color: Theme.on-hero; opacity: 0.75; }
+                }
+            }
+            Bar { part: Data.level-part; empty: Theme.on-hero.with-alpha(0.15); }
+        }
         HorizontalLayout {
             spacing: 18px;
             HeroStat { value: Data.total; text: "words"; }
             Rectangle { width: 1px; background: Theme.on-hero.with-alpha(0.15); }
             HeroStat { value: Data.saved; text: "saved"; }
             Rectangle { width: 1px; background: Theme.on-hero.with-alpha(0.15); }
-            HeroStat { value: Data.streak; text: "in a row"; }
-        }
-        if Data.levels: VerticalLayout {
-            spacing: 7px;
-            Bar { part: Data.level-part; empty: Theme.on-hero.with-alpha(0.15); }
-            HorizontalLayout {
-                Line { text: Data.level-name; font-size: 13px; font-weight: 500; color: Theme.on-hero; horizontal-stretch: 1; }
-                Line { text: Data.to-next; font-size: 13px; color: Theme.on-hero; opacity: 0.75; overflow: clip; }
-            }
+            HeroStat { value: Data.streak-days; text: "day streak"; }
         }
     }
 }
@@ -208,18 +229,7 @@ export component ProgressPane inherits Scroll {
             HorizontalLayout {
                 padding: 20px;
                 spacing: 22px;
-                Rectangle {
-                    width: 89.44px; height: 104px;
-                    accessible-role: image;
-                    accessible-label: "Level " + (Data.level + 1);
-                    Logo { x: 0; y: 0; width: parent.width; ink: Theme.on-hero.with-alpha(0.15); }
-                    Rectangle {
-                        x: 0; y: parent.height * (1 - Data.level-part);
-                        width: parent.width; height: parent.height * Data.level-part;
-                        clip: true;
-                        Logo { x: 0; y: -parent.y; width: parent.width; ink: Theme.accent; }
-                    }
-                }
+                LevelLogo { width: 89.44px; }
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
