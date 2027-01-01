@@ -1,12 +1,11 @@
 //! What the user chose, kept as JSON in the app's config folder.
 
 use std::collections::BTreeMap;
-use std::fs::OpenOptions;
-use std::io::Write as _;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use yapadoo_core::languages::{LANGUAGES, language};
+use yapadoo_core::languages::{code_for_locale, language};
+use yapadoo_store::write_json;
 
 /// Keys that are easy to hold and that apps rarely use on their own. Linux can't listen for keys like that.
 pub const DEFAULT_SHORTCUT: &str = if cfg!(target_os = "macos") {
@@ -99,26 +98,6 @@ impl Settings {
     }
 }
 
-/// Replaces the file in one step, so that a crash can't leave half of it.
-pub fn write_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
-    let write = || {
-        std::fs::create_dir_all(path.parent().expect("the file is in a folder"))?;
-        let temporary = path.with_extension("tmp");
-        let mut options = OpenOptions::new();
-        options.create(true).write(true).truncate(true);
-        private(&mut options);
-        options.open(&temporary)?.write_all(&serde_json::to_vec_pretty(value)?)?;
-        std::fs::rename(temporary, path)
-    };
-    write().map_err(|e| format!("Yapadoo couldn't save to {}: {e}", path.display()))
-}
-
-/// Other people who use this computer can't read it.
-pub fn private(_options: &mut OpenOptions) {
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(_options, 0o600);
-}
-
 /// The languages this computer is set to, as our codes.
 pub fn system_languages() -> Vec<&'static str> {
     let mut codes = Vec::new();
@@ -130,43 +109,9 @@ pub fn system_languages() -> Vec<&'static str> {
     codes
 }
 
-fn code_for_locale(locale: &str) -> Option<&'static str> {
-    let mut parts = locale.split(['-', '_']);
-    let tag = parts.next()?.to_lowercase();
-    let traditional = parts.any(|p| ["Hant", "TW", "HK", "MO"].contains(&p));
-    let wanted = match tag.as_str() {
-        "zh" if traditional => "zh-Hant",
-        "zh" => "zh-Hans",
-        "nb" | "no" => "no-Bokmål",
-        "nn" => "no-Nynorsk",
-        "ckb" => "ku-Sorani",
-        tag => tag,
-    };
-    let prefix = format!("{wanted}-");
-    LANGUAGES
-        .iter()
-        .map(|l| l.code)
-        .find(|code| *code == wanted || code.starts_with(&prefix))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn understands_system_locales() {
-        for (locale, code) in [
-            ("en-US", Some("en")),
-            ("bn_BD", Some("bn")),
-            ("zh-Hant-HK", Some("zh-Hant")),
-            ("zh-CN", Some("zh-Hans")),
-            ("nb-NO", Some("no-Bokmål")),
-            ("uz", Some("uz-Cyrl")),
-            ("C", None),
-        ] {
-            assert_eq!(code_for_locale(locale), code, "{locale}");
-        }
-    }
 
     #[test]
     fn survives_a_round_trip_and_a_broken_file() {

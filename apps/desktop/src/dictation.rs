@@ -4,14 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::{Duration, Instant};
 
-use yapadoo_core::detect::{AutoDictation, Detector};
-use yapadoo_core::languages::{DETECTOR_FILE, VAD_FILE, language};
+use yapadoo_core::languages::language;
+use yapadoo_core::learn;
+use yapadoo_core::loaded::Loaded;
 use yapadoo_core::progress::{LEVELS, has_spaces};
-use yapadoo_core::{Dictation, Engine, Words, learn};
+use yapadoo_store::lessons::{listen_for, mark_used};
 
 use crate::audio::{Microphone, Problem};
 use crate::insert::{Inserted, Target, insert};
-use crate::lessons::{listen_for, mark_used};
 use crate::overlay::{self, Action, Notice};
 use crate::permissions::{self, Permission};
 use crate::sound::{self, Sound};
@@ -312,123 +312,9 @@ fn with_space(text: &str, language: &str) -> String {
     if has_spaces(language) { format!("{text} ") } else { text.into() }
 }
 
-struct Loaded {
-    /// By file name, because several languages can share one model.
-    engines: Vec<(String, Engine)>,
-    codes: Vec<String>,
-    /// Only with two or more languages: with one there is nothing to detect.
-    detector: Option<Detector>,
-}
-
-impl Loaded {
-    fn new(folder: &Path, codes: &[String]) -> Result<Self, String> {
-        let vad = folder.join(VAD_FILE);
-        let threads = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).clamp(1, 4));
-        let mut engines: Vec<(String, Engine)> = Vec::new();
-        for code in codes {
-            let file = language(code).ok_or_else(|| format!("unknown language {code}"))?.pack().file();
-            if !engines.iter().any(|(name, _)| *name == file) {
-                let engine = Engine::load(&folder.join(&file), &vad, threads)?;
-                engines.push((file, engine));
-            }
-        }
-        if engines.is_empty() {
-            return Err("Choose a language first".into());
-        }
-        let detector = if codes.len() > 1 {
-            Some(Detector::load(&folder.join(DETECTOR_FILE), &vad)?)
-        } else {
-            None
-        };
-        Ok(Self {
-            engines,
-            codes: codes.to_vec(),
-            detector,
-        })
-    }
-
-    /// The chosen languages, each with the engine that recognizes it.
-    fn engines(&self) -> Vec<(&str, &Engine)> {
-        let engine = |code: &str| {
-            let file = language(code)?.pack().file();
-            self.engines.iter().find(|(name, _)| *name == file).map(|(_, engine)| engine)
-        };
-        self.codes.iter().filter_map(|code| Some((code.as_str(), engine(code)?))).collect()
-    }
-
-    fn dictate<'a>(&'a self, engines: &'a [(&'a str, &'a Engine)], wanted: Option<&str>, words: Words<'a>) -> Result<Active<'a>, String> {
-        if let (Some(detector), None) = (&self.detector, wanted) {
-            return Ok(Active::Detecting(Box::new(detector.dictate(engines, words)?)));
-        }
-        let (code, engine) = engines
-            .iter()
-            .find(|(code, _)| wanted.is_none_or(|wanted| wanted == *code))
-            .ok_or("That language isn’t downloaded")?;
-        Ok(Active::Fixed(code, Box::new(engine.dictate(code, words)?)))
-    }
-}
-
-enum Active<'a> {
-    Fixed(&'a str, Box<Dictation<'a>>),
-    Detecting(Box<AutoDictation<'a>>),
-}
-
-impl Active<'_> {
-    /// Whether the language was chosen by the user, or detected from enough speech.
-    fn is_sure(&self) -> bool {
-        match self {
-            Self::Fixed(..) => true,
-            Self::Detecting(dictation) => dictation.is_sure(),
-        }
-    }
-
-    fn push(&mut self, samples: &[f32]) -> Result<(), String> {
-        match self {
-            Self::Fixed(_, dictation) => dictation.push(samples),
-            Self::Detecting(dictation) => dictation.push(samples)?,
-        }
-        Ok(())
-    }
-
-    /// Returns the language, whether it is sure, and the text.
-    fn finish(self) -> Result<(String, bool, String), String> {
-        match self {
-            Self::Fixed(code, dictation) => Ok((code.into(), true, dictation.finish().clean)),
-            Self::Detecting(dictation) => {
-                let (code, sure, transcript) = dictation.finish()?;
-                Ok((code.into(), sure, transcript.clean))
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn models() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models")
-    }
-
-    fn no_words(_: &str) -> Vec<String> {
-        Vec::new()
-    }
-
-    #[test]
-    fn detects_only_with_two_languages_and_no_language_shortcut() {
-        let one = Loaded::new(&models(), &["en".into()]).expect("models missing: run scripts/get-models.sh");
-        let engines = one.engines();
-        assert!(one.detector.is_none());
-        assert!(matches!(one.dictate(&engines, None, &no_words), Ok(Active::Fixed("en", _))));
-
-        let two = Loaded::new(&models(), &["en".into(), "ru".into(), "bn".into()]).unwrap();
-        let engines = two.engines();
-        assert_eq!(two.engines.len(), 2, "English and Russian share a model");
-        assert_eq!(engines.len(), 3);
-        assert!(matches!(two.dictate(&engines, None, &no_words), Ok(Active::Detecting(_))));
-        assert!(matches!(two.dictate(&engines, Some("bn"), &no_words), Ok(Active::Fixed("bn", _))));
-        assert!(two.dictate(&engines, Some("ja"), &no_words).is_err());
-    }
 
     #[test]
     fn separates_dictations_with_a_space_where_the_language_uses_them() {

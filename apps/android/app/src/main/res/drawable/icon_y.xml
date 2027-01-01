@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The y is 344 x 400, in the middle of a square that launchers crop to its inner two thirds. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1080"
+    android:viewportHeight="1080">
+    <group android:pivotX="256" android:pivotY="260" android:scaleX="1.2" android:scaleY="1.2" android:translateX="284" android:translateY="280">
+        <path
+            android:fillColor="#2b1259"
+            android:pathData="M94,110a42,42 0 1,0 84,0a42,42 0 1,0 -84,0M334,110a42,42 0 1,0 84,0a42,42 0 1,0 -84,0M94,190H178A78,78 0 0,0 334,190H418V290A162,162 0 0,1 256,452V352A162,162 0 0,1 94,190Z" />
+    </group>
+</vector>

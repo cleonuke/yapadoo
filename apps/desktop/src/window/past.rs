@@ -6,9 +6,9 @@ use chrono::Local;
 use slint::{ComponentHandle as _, SharedString, Timer, TimerMode};
 
 use super::{Ui, at, fill, now};
-use crate::history::{self, Entry};
 use crate::ui::{Dialog, Dictation};
 use crate::{correct_entry, insert, local};
+use yapadoo_store::history::{self, Entry};
 
 const PAGE: usize = 50;
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For notifications. Android colors it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="520">
+    <path
+        android:fillColor="#ffffff"
+        android:pathData="M94,110a42,42 0 1,0 84,0a42,42 0 1,0 -84,0M334,110a42,42 0 1,0 84,0a42,42 0 1,0 -84,0M94,190H178A78,78 0 0,0 334,190H418V290A162,162 0 0,1 256,452V352A162,162 0 0,1 94,190Z" />
+</vector>

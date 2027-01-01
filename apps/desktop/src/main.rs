@@ -4,10 +4,8 @@
 
 mod audio;
 mod dictation;
-mod history;
 mod insert;
 mod keys;
-mod lessons;
 mod local;
 mod login;
 mod models;
@@ -35,13 +33,13 @@ use yapadoo_core::languages::language;
 use yapadoo_core::learn;
 
 use dictation::Command;
-use history::{Entry, History};
 use keys::Keys;
-use lessons::Lessons;
 use overlay::{Action, Notice, notify};
 use permissions::Permission;
 use settings::Settings;
 use updates::Updates;
+use yapadoo_store::history::{Entry, History};
+use yapadoo_store::lessons::Lessons;
 
 /// Passed when the system starts the app at login, so that no window opens.
 const BACKGROUND: &str = "--background";

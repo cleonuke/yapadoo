@@ -2,7 +2,7 @@
 
 1. **Test and decide.** Done, except for testing with real microphone recordings.
 2. **Desktop app.** Hold a hotkey, speak, and the text is pasted into the active app, on Windows, Mac and Linux. Includes a language picker that downloads models on demand. The screens follow [docs/design](design/README.md).
-3. **Android.** A Kotlin app on the same core.
+3. **Android.** A Kotlin app on the same core, in [apps/android](../apps/android/README.md). It is built and being tested.
 4. **Post-processing and styles, the update after 0.3.0.** Text is tidied before it is pasted, in a style that can differ for each app. See below.
 
 ## Post-processing and styles

@@ -26,7 +26,9 @@ use crate::permissions::{self, Permission};
 use crate::settings::{self, Look};
 use crate::setup::Setup;
 use crate::ui::{self, Counted, Data, Dialog, LevelRow, Listening, MainWindow, Overlay, Picture, System, Theme, Tray};
-use crate::{App, change_settings, history::Entry, local, login, sys, talk, tray, updates};
+use yapadoo_store::history::Entry;
+
+use crate::{App, change_settings, local, login, sys, talk, tray, updates};
 
 /// Words a minute, for the time saved.
 const TYPING: f64 = 40.0;

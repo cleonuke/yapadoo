@@ -17,6 +17,7 @@ winresource = "0.1"
 
 [dependencies]
 yapadoo-core = { path = "../../crates/yapadoo-core" }
+yapadoo-store = { path = "../../crates/yapadoo-store" }
 arboard = "3"
 auto-launch = "0.6"
 cargo-packager-updater = { version = "0.2", default-features = false, features = ["native-tls"] }

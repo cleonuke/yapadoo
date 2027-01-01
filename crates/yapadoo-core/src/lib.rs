@@ -4,6 +4,7 @@ pub mod cleanup;
 pub mod detect;
 pub mod languages;
 pub mod learn;
+pub mod loaded;
 mod loudness;
 pub mod progress;
 

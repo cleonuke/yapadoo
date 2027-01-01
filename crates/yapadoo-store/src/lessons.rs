@@ -6,7 +6,7 @@ use std::sync::{Mutex, MutexGuard};
 use yapadoo_core::MOST_WORDS;
 use yapadoo_core::learn::{self, Lesson};
 
-use crate::settings::write_json;
+use crate::write_json;
 
 pub struct Lessons {
     path: PathBuf,

@@ -192,8 +192,10 @@ impl<'a> AutoDictation<'a> {
             self.has_enough();
             self.settle()?;
         }
-        if self.turns.is_some() {
-            self.take_turn()?;
+        match self.turns {
+            Some(turns) if self.active.is_none() => self.take_only_turn(turns)?,
+            Some(_) => self.take_turn()?,
+            None => {}
         }
         if let Some((code, dictation)) = self.active.take() {
             self.done.push((code, self.length, dictation.finish()));
@@ -256,6 +258,34 @@ impl<'a> AutoDictation<'a> {
             _ => turns.hear(&self.waiting)?,
         };
         self.give(code, engine)
+    }
+
+    /// Like [`AutoDictation::take_turn`] when everything was said in one go, as in most dictations. The user is waiting,
+    /// so this already recognizes it in the language the detector expects while the Bangla model makes up its mind.
+    fn take_only_turn(&mut self, turns: Turns<'a>) -> Result<(), String> {
+        let speech = self.speech();
+        self.speech += speech;
+        self.sure = self.speech >= ENOUGH_SPEECH;
+        let expected = match self.detector.model.detect(&self.waiting, &[turns.english.0, turns.bangla.0]) {
+            Some((code, _)) if code == turns.english.0 => turns.english,
+            _ => turns.bangla,
+        };
+        let waiting = &self.waiting;
+        let recognize = |(code, engine): (&'a str, &'a Engine)| {
+            let mut dictation = engine.dictate(code, self.words)?;
+            dictation.push(waiting);
+            Ok::<_, String>(dictation.finish())
+        };
+        let (heard, early) = std::thread::scope(|threads| {
+            let heard = threads.spawn(|| turns.hear(waiting));
+            let early = recognize(expected);
+            (heard.join().unwrap_or_else(|_| Err("the recognizer crashed".into())), early)
+        });
+        let heard = heard?;
+        let transcript = if heard.0 == expected.0 { early? } else { recognize(heard)? };
+        self.done.push((heard.0, self.waiting.len(), transcript));
+        self.waiting.clear();
+        Ok(())
     }
 
     /// Goes on in this language with the audio waiting.

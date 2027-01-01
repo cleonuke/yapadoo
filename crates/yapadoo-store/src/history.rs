@@ -14,7 +14,7 @@ use yapadoo_core::languages::language;
 use yapadoo_core::learn::normal;
 use yapadoo_core::progress::{count_words, level};
 
-use crate::settings::{private, write_json};
+use crate::{private, write_json};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
