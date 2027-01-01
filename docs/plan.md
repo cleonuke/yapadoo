@@ -2,8 +2,19 @@
 
 1. **Test and decide.** Done, except for testing with real microphone recordings.
 2. **Desktop app.** Hold a hotkey, speak, and the text is pasted into the active app, on Windows, Mac and Linux. Includes a language picker that downloads models on demand. The screens follow [docs/design](design/README.md).
-3. **Polish.** Filler-word removal, a personal dictionary, and optional AI cleanup.
-4. **Android, then release.** A Kotlin app on the same core. The desktop app is out already.
+3. **Android.** A Kotlin app on the same core.
+4. **Post-processing, the update after 0.3.0.** A new option that tidies the text before it is pasted. See below.
+
+## Post-processing
+
+Planned, not built. It belongs in `yapadoo-core`, so that every platform gets the same result, and has its own page under Settings with a switch for each part:
+
+- **Remove filler words.** "um" and "uh" are already removed in English. This adds repeated words ("the the") and a list for Bangla.
+- **Spoken commands.** Saying "new line" or "new paragraph" starts one. This must not change sentences that only mention the words.
+
+Both are plain rules: they need no download, work offline and add no wait. The history keeps the text that was pasted, and learning from corrections compares against that.
+
+Rewriting whole sentences needs a language model on the computer, about 1 GB more to download and slower, and probably weaker in Bangla. It isn't part of this update. If it comes, it is a separate, optional download.
 
 ## Decisions
 

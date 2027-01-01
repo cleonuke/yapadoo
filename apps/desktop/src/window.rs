@@ -71,6 +71,7 @@ pub struct Ui {
 pub struct Models {
     levels: Rc<VecModel<LevelRow>>,
     favorites: Rc<VecModel<Counted>>,
+    days: Rc<VecModel<ui::DayBar>>,
     dictations: Rc<VecModel<ui::Dictation>>,
     words: Rc<VecModel<SharedString>>,
     learned: Rc<VecModel<ui::Learned>>,
@@ -214,6 +215,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
     let models = Models {
         levels: list(),
         favorites: list(),
+        days: list(),
         dictations: list(),
         words: list(),
         learned: list(),
@@ -226,6 +228,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
     let data = main.global::<Data>();
     data.set_all_levels(ModelRc::from(models.levels.clone()));
     data.set_favorites(ModelRc::from(models.favorites.clone()));
+    data.set_days(ModelRc::from(models.days.clone()));
     data.set_dictations(ModelRc::from(models.dictations.clone()));
     data.set_words(ModelRc::from(models.words.clone()));
     data.set_learned(ModelRc::from(models.learned.clone()));
@@ -509,7 +512,7 @@ impl Ui {
             return;
         }
         match old.as_str() {
-            "History" => self.leave_history(),
+            "Home" => self.leave_history(),
             "Languages" => self.leave_languages(),
             "Keys" => {
                 self.stop_recording();
@@ -573,11 +576,32 @@ impl Ui {
         if !set_up {
             return self.fill_setup();
         }
+        let settings = self.app.settings().clone();
+        data.set_shortcut(readable(&settings.shortcut, false).into());
+        let names: Vec<_> = settings
+            .languages
+            .iter()
+            .filter_map(|code| language(code))
+            .map(|l| l.native)
+            .collect();
+        data.set_chosen_languages(
+            if names.len() < 4 {
+                names.join(", ")
+            } else {
+                names.len().to_string()
+            }
+            .into(),
+        );
         match self.data().get_pane().as_str() {
+            "Home" => {
+                self.fill_progress();
+                self.fill_general();
+                self.fill_history();
+            }
             "Progress" => self.fill_progress(),
             "History" => self.fill_history(),
             "Dictionary" => self.fill_words(),
-            "General" | "About" => self.fill_general(),
+            "Settings" | "About" => self.fill_general(),
             "Languages" => self.fill_languages(),
             _ => self.fill_keys(),
         }
@@ -596,10 +620,10 @@ impl Ui {
         let count = local::number(words);
         if let Some((next, to)) = LEVELS.get(level + 1) {
             data.set_level_part((words - from) as f32 / (to - from) as f32);
-            data.set_level_left(format!("{count} words, {} to {next}", local::number(to - words)).into());
+            data.set_level_left(format!("{} words to {next}", local::number(to - words)).into());
         } else {
             data.set_level_part(1.0);
-            data.set_level_left(format!("{count} words, the top level").into());
+            data.set_level_left("The top level".into());
         }
         let rows = LEVELS.iter().enumerate().map(|(i, (name, from))| LevelRow {
             name: (*name).into(),
@@ -610,14 +634,41 @@ impl Ui {
             },
         });
         fill(&self.models.levels, rows.collect());
-        let week = local::this_week(Local::now().date_naive()).filter_map(|day| totals.days.get(&day.to_string()));
-        data.set_week(local::number(week.sum()).into());
+        data.set_to_next(LEVELS.get(level + 1).map_or("The top level".into(), |(next, to)| {
+            format!("{} to {next}", local::number(to - words)).into()
+        }));
+        data.set_spoke(words > 0);
+        data.set_total(count.as_str().into());
         data.set_saved(local::duration(words as f64 / TYPING - words as f64 / SPEAKING).into());
         data.set_best(local::number(totals.days.values().copied().max().unwrap_or(0)).into());
+        let today = Local::now().date_naive();
+        data.set_streak(local::plural(local::streak(&totals.days, today), "day").into());
+        let week: Vec<_> = (0..7)
+            .rev()
+            .filter_map(|back| today.checked_sub_days(chrono::Days::new(back)))
+            .collect();
+        let said = |day: &chrono::NaiveDate| totals.days.get(&day.to_string()).copied().unwrap_or(0);
+        let most = week.iter().map(said).max().unwrap_or(0).max(1);
+        let rows = week.iter().map(|day| {
+            let name = day.format("%A").to_string();
+            ui::DayBar {
+                letter: name[..1].into(),
+                name: name.into(),
+                words: if said(day) == 0 {
+                    "".into()
+                } else {
+                    local::number(said(day)).into()
+                },
+                part: said(day) as f32 / most as f32,
+                today: *day == today,
+            }
+        });
+        fill(&self.models.days, rows.collect());
         let favorites = favorite_words(entries.iter().map(|e| (e.text.as_str(), e.language.as_str())), 6);
         let rows = favorites.iter().map(|(word, count)| Counted {
             word: word.into(),
             count: local::number(*count).into(),
+            part: *count as f32 / favorites[0].1 as f32,
         });
         fill(&self.models.favorites, rows.collect());
         data.set_card_words(format!("{count} words, spoken").into());

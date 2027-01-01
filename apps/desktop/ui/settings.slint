@@ -1,0 +1,200 @@
+// Settings, and the pages it opens.
+import { Theme, System, Look } from "theme.slint";
+import { Plain, Line, Words, Note, Heading, Button, Kind, KeyCap, Switch, Input, Group, Row, Scroll, Pressable, Icon, Icons, IconButton } from "widgets.slint";
+import { Data, Dialog } from "data.slint";
+import { Gap, Title, Above } from "parts.slint";
+
+component Segments inherits Rectangle {
+    in property <[string]> options;
+    in property <int> chosen;
+    callback picked(int);
+    height: 38px;
+    background: Theme.tint;
+    border-radius: 12px;
+    accessible-role: radio-group;
+    accessible-label: "Appearance";
+    HorizontalLayout {
+        padding: 3px; spacing: 3px;
+        for option[i] in root.options: Pressable {
+            property <bool> here: i == root.chosen;
+            radius: 9px;
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checkable: true;
+            accessible-checked: self.here;
+            accessible-action-default => { self.clicked(); }
+            clicked => { root.picked(i); }
+            Rectangle { border-radius: 9px; background: parent.here ? Theme.accent : transparent; }
+            Plain { width: 100%; height: 100%; text: option; font-weight: 500; color: parent.here ? Theme.on-accent : Theme.ink; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+}
+
+/// Opens a page of its own.
+component Open inherits Pressable {
+    in property <string> name;
+    in property <string> now;
+    in property <string> icon;
+    in property <bool> last;
+    height: 48px;
+    radius: 14px;
+    gap: -3px;
+    accessible-role: button;
+    accessible-label: root.name + ", " + root.now;
+    accessible-action-default => { root.clicked(); }
+    clicked => { Data.go(root.name); }
+    Rectangle { x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px; border-radius: 10px; background: root.pointed ? Theme.tint.with-alpha(0.5) : transparent; }
+    HorizontalLayout {
+        padding-left: 16px; padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Icon { commands: root.icon; ink: Theme.soft; } }
+        Plain { text: root.name; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+        Plain { text: root.now; color: Theme.soft; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Icon { width: 16px; height: 16px; commands: Icons.next; ink: Theme.soft; } }
+    }
+    if !root.last: Rectangle { x: 46px; y: parent.height - 1px; width: parent.width - 62px; height: 1px; background: Theme.line; }
+}
+
+export component SettingsPane inherits Scroll {
+    property <bool> mac: Theme.system == System.macos;
+    property <bool> win: Theme.system == System.windows;
+    property <bool> linux: Theme.system == System.linux;
+    property <string> login: root.mac ? "Open at login" : root.win ? "Start with Windows" : "Start when I log in";
+    property <string> corner: root.mac ? "Show in menu bar" : root.win ? "Show in the taskbar corner" : "Show in the top bar";
+    property <bool> can-quit: root.linux || !Data.tray;
+    Title {}
+    Group {
+        Open { name: "Languages"; now: Data.chosen-languages; icon: Icons.languages; }
+        Open { name: "Keys"; now: Data.shortcut; icon: Icons.keys; }
+        Open { name: "History"; now: Data.keep-history ? "On" : "Off"; icon: Icons.history; last: true; }
+    }
+    Above { text: "Appearance"; }
+    Segments { options: ["System", "Light", "Dark"]; chosen: Theme.look == Look.light ? 1 : Theme.look == Look.dark ? 2 : 0; picked(i) => { Data.set-look(i); } }
+    Gap { tall: 16px; }
+    Group {
+        Row { title: root.login; Switch { label: root.login; checked: Data.start-at-login; toggled(on) => { Data.set-start-at-login(on); } } }
+        Row {
+            title: root.corner; sub: root.linux ? "GNOME needs the AppIndicator extension for this" : "";
+            Switch { label: root.corner; checked: Data.tray; toggled(on) => { Data.set-tray(on); } }
+        }
+        Row { title: "Play a sound when listening starts and stops"; Switch { label: "Play sounds"; checked: Data.sounds; toggled(on) => { Data.set-sounds(on); } } }
+        Row { title: "Levels"; sub: "Level up as you dictate more words"; last: true; Switch { label: "Levels"; checked: Data.levels; toggled(on) => { Data.set-levels(on); } } }
+    }
+    Gap { tall: 16px; }
+    Group {
+        // Without the icon there is no menu to quit from.
+        if root.can-quit: Row { title: "Quit Yapadoo"; sub: "Stops listening until you open it again"; Button { text: "Quit"; clicked => { Data.quit(); } } }
+        Row {
+            title: "Delete all my files"; sub: "Do this before you remove Yapadoo, to leave nothing behind"; last: true;
+            Button { text: "Delete…"; label: "Delete all my files"; clicked => { Data.open(Dialog.erase); } }
+        }
+    }
+    if Data.general-error != "": VerticalLayout { padding: 14px; padding-top: 8px; Note { color: Theme.red; text: Data.general-error; } }
+}
+
+export component HistoryPane inherits Scroll {
+    Title {}
+    Group {
+        Row {
+            title: "Save my history"; sub: "Everything you dictate, only on this computer"; last: true;
+            Switch { label: "Save my history"; checked: Data.keep-history; toggled(on) => { Data.set-keep-history(on); } }
+        }
+    }
+    if Data.any-history: HorizontalLayout { padding-top: 14px; alignment: start; Button { text: Theme.cased("Clear History…", "Clear history…"); kind: Kind.danger; clicked => { Data.open(Dialog.clear); } } }
+}
+
+export component LanguagesPane inherits Scroll {
+    property <bool> one: Data.languages.length < 2;
+    property <bool> busy: Data.adding != "" && !Data.adding-failed;
+    Title {}
+    Group {
+        for language[i] in Data.languages: Row {
+            title: language.name; sub: language.detail;
+            IconButton { icon: Icons.close; label: "Remove " + language.english; enabled: !root.one && !root.busy; clicked => { Data.remove-language(i); } }
+        }
+        if Data.adding != "": Row {
+            title: Data.adding; sub: Data.adding-status; bad: Data.adding-failed;
+            if Data.adding-failed: Button { text: Theme.cased("Try Again", "Try again"); clicked => { Data.try-again(); } }
+        }
+        Row {
+            title: "Detect which one I’m speaking"; sub: Data.detect-note; last: true;
+            Switch { label: "Detect language"; checked: Data.detect; enabled: !root.one; toggled(on) => { Data.set-detect(on); } }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 14px;
+        spacing: 12px;
+        alignment: start;
+        VerticalLayout { alignment: center; Button { text: Theme.cased("Add Language…", "Add language…"); enabled: !root.busy; clicked => { Data.offer-languages(); Data.open(Dialog.languages); } } }
+        if Data.removed != "": Line { text: Data.removed + " removed"; color: Theme.soft; height: 32px; }
+        if Data.removed != "": Button { text: "Undo"; kind: Kind.strong; clicked => { Data.undo-remove(); } }
+    }
+}
+
+component Radio inherits Pressable {
+    in property <string> text;
+    in property <bool> checked;
+    height: 44px;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 16px; height: 16px; border-radius: 8px; border-width: root.checked ? 5px : 1px; border-color: root.checked ? Theme.accent : Theme.edge; }
+        }
+        Plain { text: root.text; font-size: 14px; color: Theme.ink; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+}
+
+/// What to do about macOS's question which apps Yapadoo may control.
+export component Steps inherits VerticalLayout {
+    property <int> first: Data.partial ? 1 : 0;
+    spacing: 6px;
+    if Data.partial: Note { text: "You allowed only some apps. macOS then hides your key from Yapadoo, even in those apps."; }
+    VerticalLayout {
+        padding-left: 5px;
+        if Data.partial: Note { color: Theme.ink; text: "1.  Select Yapadoo in the list and click − to remove it."; }
+        Note { color: Theme.ink; text: (root.first + 1) + ".  Click + and add Yapadoo."; }
+        Note { color: Theme.ink; text: (root.first + 2) + ".  Click Override System Protections, not Choose Apps, and confirm."; }
+    }
+    Note { text: "macOS warns that this gives full control of your Mac. Yapadoo uses it to notice your keys and to paste."; }
+}
+
+export component KeysPane inherits Scroll {
+    property <bool> several: Data.keys.length > 2;
+    Title {}
+    if Data.missing.length > 0: Group {
+        for item[i] in Data.missing: Row {
+            title: item.title; sub: item.why; last: i == Data.missing.length - 1 && !Data.steps;
+            Button { text: Theme.system == System.macos ? "Open System Settings…" : "Open"; clicked => { Data.fix(i); } }
+        }
+        if Data.steps: VerticalLayout { padding: 14px; padding-top: 10px; padding-bottom: 10px; Steps {} }
+    }
+    if Data.missing.length > 0: Gap { tall: 16px; }
+    if Data.wayland: VerticalLayout { padding-left: 14px; padding-right: 14px; padding-bottom: 16px; Note { text: Data.wayland-note(); } }
+    Group {
+        Radio { text: Theme.system == System.macos ? "Hold the key while I talk" : "Hold the keys while I talk"; checked: !Data.toggle; clicked => { Data.set-toggle(false); } }
+        Radio { text: "Press once to start, again to stop"; checked: Data.toggle; clicked => { Data.set-toggle(true); } }
+    }
+    Gap { tall: 16px; }
+    Group {
+        for row[i] in Data.keys: Row {
+            title: row.title;
+            KeyCap { text: Data.recording == i ? "Press a key" : row.keys; label: row.label; clicked => { Data.record-key(i); } }
+        }
+        Row { title: "Cancel while talking"; last: true; Line { text: Theme.system == System.macos ? "esc" : "Esc"; color: Theme.soft; } }
+    }
+    if Data.key-error != "": VerticalLayout { padding-top: 8px; padding-left: 14px; padding-right: 14px; Note { color: Theme.red; text: Data.key-error; } }
+    if Data.taken-keys != "": VerticalLayout { padding-top: 8px; padding-left: 14px; padding-right: 14px; Note { color: Theme.ink; text: "While Yapadoo is open, " + Data.taken-keys + " won’t do anything in other apps."; } }
+    VerticalLayout {
+        padding-top: 8px; padding-left: 14px; padding-right: 14px;
+        Note { text: (root.several ? "A language’s own key skips detection, which helps with short phrases. " : "") + "Click a key to change it. You can use any key, keys together, or the middle and side buttons of a mouse. Press Delete to clear a key. The first one then goes back to the default."; }
+    }
+}

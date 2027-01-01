@@ -1,9 +1,9 @@
-//! The History pane.
+//! The dictations on Home, and the History pane in Settings.
 
 use std::time::Duration;
 
 use chrono::Local;
-use slint::{ComponentHandle as _, SharedString, Timer};
+use slint::{ComponentHandle as _, SharedString, Timer, TimerMode};
 
 use super::{Ui, at, fill, now};
 use crate::history::{self, Entry};
@@ -21,8 +21,10 @@ pub struct Past {
     deleted: Option<Entry>,
     copied: Option<Entry>,
     editing: Option<Entry>,
-    /// What to say after a correction.
+    /// What just happened.
     news: String,
+    /// Forgets the news after a while.
+    fade: Timer,
 }
 
 impl Ui {
@@ -43,7 +45,7 @@ impl Ui {
 
         let today = Local::now().date_naive();
         let mut last = None;
-        let rows = shown.iter().map(|entry| {
+        let rows = shown.iter().enumerate().map(|(i, entry)| {
             let at = i64::try_from(entry.at).unwrap_or(0);
             let day = local::day(at);
             let heading = if last.replace(day) == Some(day) {
@@ -53,6 +55,9 @@ impl Ui {
             };
             Dictation {
                 day: heading.into(),
+                last: shown
+                    .get(i + 1)
+                    .is_none_or(|next| local::day(i64::try_from(next.at).unwrap_or(0)) != day),
                 text: entry.text.as_str().into(),
                 detail: format!("{}, {}", local::time(at), Self::entry_language(entry)).into(),
                 editing: self.past.editing.as_ref() == Some(entry),
@@ -61,32 +66,35 @@ impl Ui {
         });
         fill(&self.models.dictations, rows.collect());
         let searching = !search.trim().is_empty();
-        let keep = self.app.settings().keep_history;
         let deleted = self.past.deleted.is_some();
-        data.set_any_history(total > 0 || deleted);
+        // While someone searches, the box has to stay.
+        data.set_any_history(total > 0 || searching);
         data.set_more_history(found > shown.len());
         data.set_deleted(deleted);
-        data.set_history_empty(if !shown.is_empty() {
-            "".into()
-        } else if total == 0 && !deleted && keep {
-            "Nothing yet. Your next dictation shows up here.".into()
-        } else if total == 0 && !deleted {
-            "History is off. Your words are typed and then forgotten. Only the word count is kept, for your level.".into()
-        } else if searching {
-            "No dictations match your search.".into()
-        } else {
-            "Nothing here anymore.".into()
+        data.set_found(match (searching, found) {
+            (false, _) => "".into(),
+            (true, 0) => "No dictations match your search.".into(),
+            (true, _) => format!("{} found", local::number(found as u64)).into(),
         });
-        data.set_history_status(if !self.past.news.is_empty() {
-            self.past.news.as_str().into()
-        } else if deleted {
+        data.set_news(if deleted {
             "Deleted".into()
-        } else if searching {
-            format!("{} found", local::number(found as u64)).into()
         } else {
-            local::plural(total as u64, "dictation").into()
+            self.past.news.as_str().into()
         });
         self.past.shown = shown;
+    }
+
+    /// Shows the news, for long enough to read it or to change one's mind.
+    fn tell(&mut self) {
+        let long = if self.past.deleted.is_some() { 8 } else { 4 };
+        self.past.fade.start(TimerMode::SingleShot, Duration::from_secs(long), || {
+            now(|ui| {
+                ui.past.deleted = None;
+                ui.past.news.clear();
+                ui.fill_history();
+            });
+        });
+        self.fill_history();
     }
 
     pub(super) fn search(&mut self) {
@@ -145,7 +153,8 @@ impl Ui {
                 Err(error) => return self.data().set_edit_error(error.into()),
             }
         }
-        self.cancel_edit();
+        self.past.editing = None;
+        self.tell();
     }
 
     pub(super) fn delete_entry(&mut self, i: i32) {
@@ -156,14 +165,14 @@ impl Ui {
             self.past.deleted = Some(entry);
             self.past.news.clear();
         }
-        self.fill_history();
+        self.tell();
     }
 
     pub(super) fn undo_delete(&mut self) {
         if let Some(entry) = self.past.deleted.take() {
             self.past.news = self.app.history.restore(entry).err().unwrap_or_default();
         }
-        self.fill_history();
+        self.tell();
     }
 
     pub(super) fn clear_history(&mut self) {

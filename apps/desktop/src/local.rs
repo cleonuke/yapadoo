@@ -1,8 +1,9 @@
 //! Numbers, days and times the way people write them where this computer says it is.
 
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use chrono::{Datelike as _, Local, NaiveDate, TimeZone as _, Weekday};
+use chrono::{Datelike as _, Local, NaiveDate, TimeZone as _};
 
 /// Language and country, such as "en" and "BD".
 static PLACE: LazyLock<(String, String)> = LazyLock::new(|| split(&sys_locale::get_locale().unwrap_or_default()));
@@ -96,18 +97,11 @@ pub fn day_name(day: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// The days of this week up to `today`. Which day is the first one differs by country.
-pub fn this_week(today: NaiveDate) -> impl Iterator<Item = NaiveDate> {
-    const SUNDAY: [&str; 24] = [
-        "US", "CA", "MX", "BR", "CO", "PE", "VE", "JP", "KR", "TW", "HK", "IN", "BD", "PK", "NP", "PH", "ID", "TH", "SG", "IL", "SA", "ZA",
-        "KE", "",
-    ];
-    let first = match PLACE.1.as_str() {
-        "EG" | "IR" | "AF" | "DZ" | "IQ" | "JO" | "KW" | "LY" | "OM" | "QA" | "SD" | "SY" => Weekday::Sat,
-        country if SUNDAY.contains(&country) => Weekday::Sun,
-        _ => Weekday::Mon,
-    };
-    today.week(first).first_day().iter_days().take_while(move |day| *day <= today)
+/// How many days in a row something was said, up to now. Today still counts as possible.
+pub fn streak(days: &BTreeMap<String, u64>, today: NaiveDate) -> u64 {
+    let said = |day: &NaiveDate| days.get(&day.to_string()).is_some_and(|words| *words > 0);
+    let back = std::iter::successors(Some(today), NaiveDate::pred_opt);
+    back.skip(usize::from(!said(&today))).take_while(said).count() as u64
 }
 
 #[cfg(test)]
@@ -133,8 +127,15 @@ mod tests {
         assert_eq!(day_name(date(2026, 12, 31), today), "Yesterday");
         assert_eq!(day_name(date(2026, 12, 28), today), "Monday");
         assert!(day_name(date(2026, 12, 1), today).contains("2026"));
-        assert!(this_week(today).count() <= 7);
-        assert_eq!(this_week(today).last(), Some(today));
+    }
+
+    #[test]
+    fn counts_days_in_a_row() {
+        let days = |said: &[u32]| said.iter().map(|d| (format!("2027-01-{d:02}"), 5)).collect();
+        let today = NaiveDate::from_ymd_opt(2027, 1, 5).unwrap();
+        assert_eq!(streak(&days(&[1, 3, 4, 5]), today), 3);
+        assert_eq!(streak(&days(&[3, 4]), today), 2);
+        assert_eq!(streak(&days(&[1, 2, 3]), today), 0);
     }
 
     #[test]

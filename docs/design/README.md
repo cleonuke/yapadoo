@@ -1,6 +1,8 @@
 # Yapadoo design
 
-Approved on 2026-12-31. These are the reference screens for the app.
+Approved on 2026-12-31. These were the reference screens up to version 0.2.
+
+Since 0.3.0, the layout follows the Android app: Home, Dictionary and Progress at the top of the sidebar, Settings and About at the bottom, and Languages, Keys and History as pages under Settings. The code in `apps/desktop/ui` is right where the two differ. The setup, the listening pill, the levels and the logo are still as shown here.
 
 - `screens/` holds every screen, each in light and dark (`HomeDark.dc.html` is the dark `Home.dc.html`). They are design canvas files, so read them for exact text, sizes and behavior. They don't run on their own in a browser.
 - `generate.py` writes everything in `screens/`. Change that file and run it again, rather than editing the screens by hand.

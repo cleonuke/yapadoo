@@ -394,14 +394,14 @@ fn start() -> Result<(), Box<dyn std::error::Error>> {
     }
     keys::start(&app);
     updates::watch(&app);
-    sys::on_reopen(|| show_window("Progress"));
+    sys::on_reopen(|| show_window("Home"));
 
     let keys_work = keys::apply(&app, &settings).is_ok();
     let all_set = settings.set_up && ready && permissions::accessibility() == Permission::Granted;
     if keys_work && all_set && std::env::args().any(|arg| arg == BACKGROUND) {
         window::with(|_| sys::show_in_dock(false));
     } else {
-        show_window(if keys_work { "Progress" } else { "Keys" });
+        show_window(if keys_work { "Home" } else { "Keys" });
     }
     slint::run_event_loop_until_quit()?;
     Ok(())
@@ -417,7 +417,7 @@ fn main() {
         }
         return;
     }
-    if !single::is_first(|| show_window("Progress")) {
+    if !single::is_first(|| show_window("Home")) {
         return;
     }
     if let Err(error) = start() {

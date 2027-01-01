@@ -1,10 +1,14 @@
 // What the window shows, filled in by src/window, and what it asks for.
 
-export struct Counted { word: string, count: string }
+export struct Counted { word: string, count: string, part: float }
+/// A day of the last seven. `part` compares it to the best one of them.
+export struct DayBar { name: string, letter: string, words: string, part: float, today: bool }
 export struct LevelRow { name: string, from: string }
 export struct Dictation {
     /// Its day, above the first one of each.
     day: string,
+    /// Whether it is the last one of its day.
+    last: bool,
     text: string,
     /// The time and language.
     detail: string,
@@ -22,18 +26,25 @@ export enum Dialog { none, levels, share, clear, turn-off, languages, erase }
 export global Data {
     in property <string> version;
     in property <bool> all-set;
-    in-out property <string> pane: "Progress";
+    in-out property <string> pane: "Home";
+    /// Which part of the sidebar the pane belongs to.
+    out property <string> section: pane == "Languages" || pane == "Keys" || pane == "History" ? "Settings" : pane;
     callback go(string);
     callback drag();
 
-    // Progress
+    // Home and Progress
+    in property <bool> spoke;
+    in property <string> total;
+    in property <string> streak;
+    in property <string> to-next;
+    in property <[DayBar]> days;
+    in property <string> shortcut;
     in property <bool> levels: true;
     in property <int> level;
     in property <string> level-name;
     in property <string> level-left;
     in property <float> level-part;
     in property <[LevelRow]> all-levels;
-    in property <string> week;
     in property <string> saved;
     in property <string> best;
     in property <[Counted]> favorites;
@@ -49,8 +60,10 @@ export global Data {
     in property <[Dictation]> dictations;
     in property <bool> any-history;
     in property <bool> more-history;
-    in property <string> history-status;
-    in property <string> history-empty;
+    /// What was found, or nothing if nobody is searching.
+    in property <string> found;
+    /// Something that just happened, for a few seconds.
+    in property <string> news;
     in property <bool> deleted;
     in property <string> edit-error;
     in-out property <string> edited-text;
@@ -67,14 +80,15 @@ export global Data {
     callback clear-history();
     callback turn-off-history(bool);
 
-    // Words
+    // Dictionary
     in property <[string]> words;
     in property <[Learned]> learned;
     callback add-word(string);
     callback remove-word(int);
     callback forget(int);
 
-    // General
+    // Settings and About
+    in property <string> chosen-languages;
     in property <bool> start-at-login;
     in property <bool> tray;
     in property <bool> sounds;

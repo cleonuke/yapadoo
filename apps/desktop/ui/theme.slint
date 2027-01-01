@@ -1,4 +1,4 @@
-// Colors, type and sizes from docs/design.
+// Colors, type and sizes.
 import { Palette } from "std-widgets.slint";
 
 export enum System { macos, windows, linux }
@@ -16,20 +16,24 @@ export global Theme {
     pure callback connected(string) -> bool;
     out property <bool> dark: look == Look.dark || (look == Look.system && Palette.color-scheme == ColorScheme.dark);
 
-    out property <color> page: dark ? #000000 : #ffffff;
-    out property <color> panel: dark ? #0f0f0f : #f4f4f3;
-    out property <color> group: dark ? #0f0f0f : #fafafa;
-    out property <color> ink: dark ? #f3f3f3 : #171717;
-    out property <color> soft: dark ? #a3a3a3 : #646464;
-    out property <color> line: dark ? #232323 : #e3e3e1;
-    out property <color> edge: dark ? #707070 : #8b8b89;
-    out property <color> tint: dark ? #262626 : #e6e6e4;
-    out property <color> sheet-edge: dark ? #303030 : #a4abaf;
-    out property <color> key: dark ? #1b1b1b : #ffffff;
+    // The same colors as in the Android app.
+    out property <color> page: dark ? #000000 : #f7f5fb;
+    out property <color> panel: dark ? #0c0a10 : #efebf6;
+    out property <color> group: dark ? #131117 : #ffffff;
+    out property <color> ink: dark ? #f5f2fa : #1b1524;
+    out property <color> soft: dark ? #a8a2b4 : #655f70;
+    out property <color> line: dark ? #231f2a : #ece8f3;
+    out property <color> edge: dark ? #77717f : #8d8798;
+    /// Behind what is chosen, pointed at or empty.
+    out property <color> tint: dark ? #2b2633 : #e3deec;
+    /// Behind what matters most on a page, and what is written there.
+    out property <color> hero: dark ? #241a3d : #e6dbff;
+    out property <color> on-hero: dark ? #dccdff : #2b1259;
+    out property <color> sheet-edge: dark ? #35303f : #cfc8dc;
+    out property <color> key: dark ? #1d1a23 : #ffffff;
     out property <color> accent: dark ? #cdb8ff : #2b1259;
     out property <color> on-accent: dark ? #2b1259 : #ffffff;
     out property <color> focus: dark ? #a88bf5 : #8a63e6;
-    out property <color> segment: dark ? #4a4a4a : #ffffff;
     out property <color> red: dark ? #ff8a80 : #b3261e;
     out property <color> lilac: #cdb8ff;
     out property <color> plum: #2b1259;

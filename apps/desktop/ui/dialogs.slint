@@ -69,6 +69,7 @@ export component Dialogs inherits Rectangle {
         }
         if Data.dialog == Dialog.levels: Sheet {
             title: "All levels"; width: 340px; height: self.preferred-height;
+            Rectangle { height: 8px; }
             for level[i] in Data.all-levels: Rectangle {
                 height: 32px;
                 HorizontalLayout {

@@ -53,20 +53,20 @@ Most people talk much faster than they type. Dictation apps that make use of tha
   <tr>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png" />
-        <img src="docs/images/progress-light.png" alt="The Progress screen: level 5, Yapper, with words this week, time saved and most used words" />
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png" />
+        <img src="docs/images/home-light.png" alt="The Home screen: words, time saved and days in a row, with dictations in English and Bangla below" />
       </picture>
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png" />
-        <img src="docs/images/history-light.png" alt="The History screen, with search and a list of dictations in English and Bangla" />
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png" />
+        <img src="docs/images/progress-light.png" alt="The Progress screen: level 5, Yapper, with the last seven days and most used words" />
       </picture>
     </td>
   </tr>
   <tr>
-    <td align="center"><strong>Watch your words add up</strong><br />Ten levels, from Whisper to Yapadoo</td>
     <td align="center"><strong>Find anything you said</strong><br />Search, copy, correct or delete it</td>
+    <td align="center"><strong>Watch your words add up</strong><br />Ten levels, from Whisper to Yapadoo</td>
   </tr>
   <tr>
     <td width="50%">
@@ -77,18 +77,18 @@ Most people talk much faster than they type. Dictation apps that make use of tha
     </td>
     <td width="50%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/languages-dark.png" />
-        <img src="docs/images/languages-light.png" alt="The Languages screen: English and Bangla, with language detection turned on" />
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/keys-dark.png" />
+        <img src="docs/images/keys-light.png" alt="The Keys screen: a key for talking, a second one, and one for each language" />
       </picture>
     </td>
   </tr>
   <tr>
     <td align="center"><strong>Teach it your words</strong><br />Add names, or fix a mistake once</td>
-    <td align="center"><strong>Switch languages freely</strong><br />It works out which one you're speaking</td>
+    <td align="center"><strong>Pick any key</strong><br />One key, several, or a mouse button</td>
   </tr>
 </table>
 
-There are light and dark themes, and every key can be changed. Yapadoo is young, so expect rough edges. An Android app is [planned](docs/plan.md).
+There are light and dark themes. Yapadoo is young, so expect rough edges. An Android app is [planned](docs/plan.md).
 
 ## Install
 
@@ -150,11 +150,11 @@ Under Wayland, the shortcut and pasting only reach some apps for now, so choose 
 | **Windows** | Ctrl + Win |
 | **Linux** | Ctrl + Shift + Space |
 
-Talk while you hold the key, then let go. Esc cancels. In **Keys** you can choose any shortcut you like: one key, several together, or a middle or side button of your mouse. You can also add a second one, give each language its own, or press once to start and again to stop.
+Talk while you hold the key, then let go. Esc cancels. In **Settings → Keys** you can choose any shortcut you like: one key, several together, or a middle or side button of your mouse. You can also add a second one, give each language its own, or press once to start and again to stop.
 
 A letter or mouse button that you choose on its own does nothing else while Yapadoo is open. Caps Lock works on Windows only, because macOS and Linux don't let apps use it properly.
 
-To have Yapadoo ready whenever your computer is, turn on **Open at login** in **General**. On Windows it's called **Start with Windows**, and on Linux **Start when I log in**.
+To have Yapadoo ready whenever your computer is, turn on **Open at login** in **Settings**. On Windows it's called **Start with Windows**, and on Linux **Start when I log in**.
 
 New versions announce themselves with a small notice, once. **About** shows your version, looks for updates and installs them. With the `.deb` and `.rpm`, it opens the download instead.
 
@@ -188,7 +188,7 @@ Apple and Microsoft charge for the certificates that remove the warning, and Yap
 <summary><strong>How accurate is it?</strong></summary>
 <br />
 
-The speech engine, TinyASR, reports 7.8% wrong words for English and 14.4% for Bangla on FLEURS, a public test. Accents and noise change that a lot. If it keeps missing a word of yours, add it under **Words** or fix it in **History**.
+The speech engine, TinyASR, reports 7.8% wrong words for English and 14.4% for Bangla on FLEURS, a public test. Accents and noise change that a lot. If it keeps missing a word of yours, add it to the **Dictionary**, or correct the dictation in **Home**.
 
 </details>
 
@@ -236,7 +236,7 @@ On a Mac, check the permission in step 4 above, then quit Yapadoo from the menu 
 <summary><strong>How do I remove it?</strong></summary>
 <br />
 
-To delete your settings, history and languages as well, open **General** and choose **Delete all my files** first. Yapadoo then closes, and you can uninstall it like any other app. On a Mac, drag it from Applications to the Trash. On Windows, the uninstaller offers to delete your files too.
+To delete your settings, history and languages as well, open **Settings** and choose **Delete all my files** first. Yapadoo then closes, and you can uninstall it like any other app. On a Mac, drag it from Applications to the Trash. On Windows, the uninstaller offers to delete your files too.
 
 </details>
 

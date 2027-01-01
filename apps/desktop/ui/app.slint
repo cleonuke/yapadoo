@@ -3,42 +3,38 @@ import "fonts/HindSiliguri-500.ttf";
 import "fonts/HindSiliguri-600.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, System, Look } from "theme.slint";
-import { Plain, Logo, ListeningIcon, Listening, Button, Kind, Pressable } from "widgets.slint";
-import { Data, Dialog, Counted, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing } from "data.slint";
-import { ProgressPane, HistoryPane, WordsPane, GeneralPane, AboutPane, LanguagesPane, KeysPane } from "panes.slint";
+import { Plain, Logo, ListeningIcon, Listening, Button, Kind, Pressable, Icon, Icons } from "widgets.slint";
+import { Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing } from "data.slint";
+import { HomePane, WordsPane, ProgressPane, AboutPane } from "panes.slint";
+import { SettingsPane, HistoryPane, LanguagesPane, KeysPane } from "settings.slint";
 import { Setup } from "setup.slint";
 import { Dialogs, Card } from "dialogs.slint";
 
-export { Theme, System, Look, Data, Dialog, Counted, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing, Listening }
+export { Theme, System, Look, Data, Dialog, Counted, DayBar, LevelRow, Dictation, Learned, Chosen, Offered, KeyRow, Missing, Listening }
 
 component Tab inherits Pressable {
     in property <string> name;
     in property <string> icon;
-    property <bool> here: Data.pane == root.name;
+    property <bool> here: Data.section == root.name;
+    property <color> ink: root.here ? Theme.on-hero : Theme.ink;
     accessible-role: tab;
     accessible-label: root.name;
     accessible-item-selected: root.here;
     accessible-action-default => { root.clicked(); }
-    radius: 6px;
-    height: 32px;
+    radius: 9px;
+    height: 36px;
     clicked => { Data.go(root.name); }
-    Rectangle { border-radius: 6px; background: root.here ? Theme.tint : transparent; }
-    if root.here && Theme.system == System.windows: Rectangle { x: 0; y: 8px; width: 3px; height: 16px; border-radius: 2px; background: Theme.accent; }
-    Path {
-        x: 10px; y: 8px; width: 16px; height: 16px;
-        viewbox-width: 16; viewbox-height: 16;
-        commands: root.icon;
-        stroke: Theme.ink; stroke-width: 1.3px; stroke-line-cap: round;
-    }
-    Plain { x: 35px; height: 100%; text: root.name; font-size: 14px; color: Theme.ink; vertical-alignment: center; }
+    Rectangle { border-radius: 9px; background: root.here ? Theme.hero : root.pointed ? Theme.tint.with-alpha(0.6) : transparent; }
+    Icon { x: 11px; y: 9px; commands: root.icon; ink: root.ink; }
+    Plain { x: 39px; height: 100%; text: root.name; font-size: 14px; font-weight: root.here ? 600 : 400; color: root.ink; vertical-alignment: center; }
 }
 
 export component MainWindow inherits Window {
     title: "Yapadoo";
     icon: @image-url("../icons/128x128.png");
-    preferred-width: 760px;
-    preferred-height: 540px;
-    min-width: 700px;
+    preferred-width: 820px;
+    preferred-height: 600px;
+    min-width: 780px;
     min-height: 480px;
     background: Theme.page;
     default-font-size: 14px;
@@ -55,27 +51,23 @@ export component MainWindow inherits Window {
             VerticalLayout {
                 padding: 10px;
                 padding-top: Theme.system == System.macos ? 46px : 14px;
-                padding-right: 11px;
-                padding-bottom: 14px;
+                padding-bottom: 12px;
                 spacing: 2px;
-                Tab { name: "Progress"; icon: "M3 13V9M8 13V3M13 13V6"; }
-                Tab { name: "History"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 5v3.3l2 1.5"; }
-                Tab { name: "Dictionary"; icon: "M3 4h10M3 8h10M3 12h6"; }
-                Rectangle { height: 12px; }
-                Tab { name: "General"; icon: "M2 5h7M13 5h1M2 11h1M7 11h7M11 3v4M5 9v4"; }
-                Tab { name: "Languages"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM2 8h12M8 2c4 4 4 8 0 12M8 2c-4 4-4 8 0 12"; }
-                Tab { name: "Keys"; icon: "M2 4h12v8H2zM5 7h.01M8 7h.01M11 7h.01M5.5 9.5h5"; }
+                Tab { name: "Home"; icon: Icons.home; }
+                Tab { name: "Dictionary"; icon: Icons.words; }
+                Tab { name: "Progress"; icon: Icons.chart; }
                 Rectangle { vertical-stretch: 1; }
-                Tab { name: "About"; icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 7.5v3.2M8 5.2h.01"; }
+                Tab { name: "Settings"; icon: Icons.settings; }
+                Tab { name: "About"; icon: Icons.about; }
             }
-            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
         }
         Rectangle {
             horizontal-stretch: 1;
-            if Data.pane == "Progress": ProgressPane { width: 100%; height: 100%; }
-            if Data.pane == "History": HistoryPane { width: 100%; height: 100%; }
+            if Data.pane == "Home": HomePane { width: 100%; height: 100%; }
             if Data.pane == "Dictionary": WordsPane { width: 100%; height: 100%; }
-            if Data.pane == "General": GeneralPane { width: 100%; height: 100%; }
+            if Data.pane == "Progress": ProgressPane { width: 100%; height: 100%; }
+            if Data.pane == "Settings": SettingsPane { width: 100%; height: 100%; }
+            if Data.pane == "History": HistoryPane { width: 100%; height: 100%; }
             if Data.pane == "Languages": LanguagesPane { width: 100%; height: 100%; }
             if Data.pane == "Keys": KeysPane { width: 100%; height: 100%; }
             if Data.pane == "About": AboutPane { width: 100%; height: 100%; }
@@ -169,7 +161,7 @@ export component Tray inherits SystemTrayIcon {
     // A Mac would write it next to the icon.
     title: root.mac ? "" : "Yapadoo";
     // On a Mac, any click opens the menu.
-    clicked => { if !root.mac { root.open("Progress"); } }
+    clicked => { if !root.mac { root.open("Home"); } }
     icon: !root.mac ? @image-url("../icons/32x32.png") : Palette.color-scheme == ColorScheme.dark ? @image-url("../icons/tray-light.png") : @image-url("../icons/tray.png");
     Menu {
         if root.several: MenuItem { title: root.win ? "Detect language" : "Detect Language"; checkable: true; checked: root.detect; activated => { root.pick(-1); } }
@@ -178,8 +170,8 @@ export component Tray inherits SystemTrayIcon {
         MenuItem { title: root.win ? "Copy last dictation" : "Copy Last Dictation"; enabled: root.has-last; activated => { root.copy(); } }
         MenuSeparator {}
         if root.update != "": MenuItem { title: "Update to " + root.update + "…"; activated => { root.open("About"); } }
-        MenuItem { title: "Open Yapadoo"; activated => { root.open("Progress"); } }
-        MenuItem { title: root.mac ? "Settings…" : "Settings"; activated => { root.open("General"); } }
+        MenuItem { title: "Open Yapadoo"; activated => { root.open("Home"); } }
+        MenuItem { title: root.mac ? "Settings…" : "Settings"; activated => { root.open("Settings"); } }
         MenuItem { title: "About Yapadoo"; activated => { root.open("About"); } }
         MenuItem { title: root.mac ? "Quit Yapadoo" : root.win ? "Exit" : "Quit"; activated => { root.quit(); } }
     }
