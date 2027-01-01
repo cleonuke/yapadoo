@@ -1,12 +1,12 @@
 //! The Keys pane: showing the keys that start a dictation, and choosing others.
 
-use slint::winit_030::winit::event::{ElementState, KeyEvent};
+use slint::winit_030::winit::event::{ElementState, KeyEvent, MouseButton};
 use slint::winit_030::winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
 use yapadoo_core::languages::language;
 
 use super::{Ui, at, fill};
 use crate::ui::KeyRow;
-use crate::{cased, keys, set_shortcut};
+use crate::{Use, cased, keys, set_shortcut};
 
 const MAC: bool = cfg!(target_os = "macos");
 
@@ -42,6 +42,12 @@ pub fn readable(keys: &str, glyphs: bool) -> String {
         if let Some((glyph, name)) = modifier(part) {
             return if MAC && glyphs { glyph } else { name }.into();
         }
+        match part {
+            "MouseMiddle" => return "Mouse Middle".into(),
+            "MouseX1" => return "Mouse Back".into(),
+            "MouseX2" => return "Mouse Forward".into(),
+            _ => {}
+        }
         let bare = ["Key", "Digit", "Arrow"].iter().find_map(|prefix| part.strip_prefix(prefix));
         let mut spaced = String::new();
         for letter in bare.unwrap_or(part).chars() {
@@ -56,10 +62,19 @@ pub fn readable(keys: &str, glyphs: bool) -> String {
     parts.join(if MAC && glyphs { " " } else { " + " })
 }
 
+/// Whether other apps miss something that they would do with these keys by themselves.
+fn is_taken_away(keys: &str) -> bool {
+    let (modifiers, key) = keys.rsplit_once('+').unwrap_or(("", keys));
+    let is_function_key = key.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
+    let is_modifier = MODIFIERS.iter().any(|(_, group, name)| *group == key || *name == key);
+    // See `hide` for Alt in keys.rs.
+    let is_hidden = !is_modifier || (cfg!(windows) && key == "AltLeft");
+    matches!(modifiers, "" | "Shift") && !is_function_key && is_hidden
+}
+
 /// Waits for the user to press the new keys.
 pub struct Recorder {
-    /// The language they are for. `None` for the main ones.
-    language: Option<String>,
+    what: Use,
     row: i32,
     /// What the system says is held.
     pub held: ModifiersState,
@@ -108,24 +123,15 @@ impl Recorder {
             self.together = self.down.clone();
             return Answer::Wait;
         }
-        if matches!(code, KeyCode::CapsLock | KeyCode::Fn | KeyCode::FnLock) {
+        if matches!(code, KeyCode::Fn | KeyCode::FnLock) {
             return Answer::Wait;
         }
-        let down = |name: &str| {
-            self.down
-                .iter()
-                .any(|code| modifier_names(*code).is_some_and(|(group, _)| group == name))
-        };
-        let held: Vec<&str> = [
-            ("Ctrl", self.held.control_key()),
-            ("Alt", self.held.alt_key()),
-            ("Shift", self.held.shift_key()),
-            ("Super", self.held.super_key()),
-        ]
-        .into_iter()
-        .filter(|(name, held)| *held || down(name))
-        .map(|(name, _)| name)
-        .collect();
+        // Elsewhere it only tells apps that it was turned on or off.
+        if code == KeyCode::CapsLock && !cfg!(windows) {
+            let system = if MAC { "macOS" } else { "Linux" };
+            return Answer::Wrong(format!("{system} doesn’t let apps use Caps Lock. Try another key."));
+        }
+        let held = self.modifiers();
         if held.is_empty() && code == KeyCode::Escape {
             return Answer::Stop;
         }
@@ -134,13 +140,40 @@ impl Recorder {
         }
         self.together.clear();
         let name = format!("{code:?}");
-        let is_function_key = name.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
-        // A normal key, alone or with Shift, would be taken away from every app.
-        if !is_function_key && held.iter().all(|name| *name == "Shift") {
-            let add = if MAC { "Command, Option or Control" } else { "Ctrl or Alt" };
-            return Answer::Wrong(format!("Add {add} to that key, or use a function key."));
+        if code == KeyCode::KeyV && held == [if MAC { "Super" } else { "Ctrl" }] {
+            return Answer::Wrong("Yapadoo needs that one to paste your words. Try another one.".into());
         }
         Answer::Save(Some(held.into_iter().chain([name.as_str()]).collect::<Vec<_>>().join("+")))
+    }
+
+    /// The modifiers that are held, by group.
+    fn modifiers(&self) -> Vec<&'static str> {
+        let down = |name: &str| {
+            self.down
+                .iter()
+                .any(|code| modifier_names(*code).is_some_and(|(group, _)| group == name))
+        };
+        [
+            ("Ctrl", self.held.control_key()),
+            ("Alt", self.held.alt_key()),
+            ("Shift", self.held.shift_key()),
+            ("Super", self.held.super_key()),
+        ]
+        .into_iter()
+        .filter(|(name, held)| *held || down(name))
+        .map(|(name, _)| name)
+        .collect()
+    }
+
+    fn click(&mut self, button: MouseButton) -> Answer {
+        let name = match button {
+            MouseButton::Middle => "MouseMiddle",
+            MouseButton::Back => "MouseX1",
+            MouseButton::Forward => "MouseX2",
+            _ => return Answer::Wrong("Yapadoo can’t use that mouse button. Try another one.".into()),
+        };
+        self.together.clear();
+        Answer::Save(Some(self.modifiers().into_iter().chain([name]).collect::<Vec<_>>().join("+")))
     }
 
     /// Modifiers alone count once they come up without another key.
@@ -150,8 +183,7 @@ impl Recorder {
         match names.as_slice() {
             [] => Answer::Wait,
             _ if cfg!(target_os = "linux") => Answer::Wrong("Add a letter, Space or a function key to that.".into()),
-            [(_, name)] if name.ends_with("Right") && *name != "ShiftRight" => Answer::Save(Some((*name).into())),
-            [_] => Answer::Wrong("You need that key for typing. Try the one on the right, or two keys together.".into()),
+            [(_, name)] => Answer::Save(Some((*name).into())),
             several => {
                 let mut groups: Vec<&str> = several.iter().map(|(group, _)| *group).collect();
                 groups.dedup();
@@ -177,12 +209,24 @@ impl Ui {
             label: format!("{title}, {}", keys.map_or("no key set".into(), |keys| readable(keys, false))).into(),
             title: title.into(),
         };
-        let mut rows = vec![row("Talk".into(), Some(&settings.shortcut))];
+        let mut rows = vec![
+            row("Talk".into(), Some(&settings.shortcut)),
+            row("Another key to talk".into(), settings.second_shortcut.as_ref()),
+        ];
         rows.extend(self.with_keys().iter().map(|code| {
             let name = language(code).map_or(code.as_str(), |l| l.native);
             row(format!("Talk in {name}"), settings.language_shortcuts.get(code))
         }));
         fill(&self.models.keys, rows);
+        let all = [Some(&settings.shortcut), settings.second_shortcut.as_ref()];
+        let all = all.into_iter().flatten().chain(settings.language_shortcuts.values());
+        let taken: Vec<_> = all.filter(|keys| is_taken_away(keys)).map(|keys| readable(keys, false)).collect();
+        let sentence = match taken.as_slice() {
+            [] => String::new(),
+            [only] => only.clone(),
+            [first @ .., last] => format!("{} and {last}", first.join(", ")),
+        };
+        data.set_taken_keys(sentence.into());
         data.set_recording(self.recorder.as_ref().map_or(-1, |recorder| recorder.row));
         let broken = self.app.keys.error.lock().expect("no code panics while holding this").clone();
         let error = Some(&self.key_error).filter(|error| !error.is_empty()).cloned().or(broken);
@@ -198,7 +242,14 @@ impl Ui {
         keys::pause(&self.app);
         self.key_error.clear();
         self.recorder = Some(Recorder {
-            language: at(&languages, row - 1).cloned(),
+            what: match row {
+                0 => Use::Talk,
+                1 => Use::AlsoTalk,
+                row => match at(&languages, row - 2) {
+                    Some(code) => Use::Language(code.clone()),
+                    None => return,
+                },
+            },
             row,
             held: ModifiersState::empty(),
             down: Vec::new(),
@@ -227,6 +278,24 @@ impl Ui {
             ElementState::Pressed => recorder.press(code, event.logical_key == Key::Named(NamedKey::AltGraph)),
             ElementState::Released => recorder.release(code),
         };
+        self.take(answer);
+        true
+    }
+
+    /// The same for a button of the mouse. The left and right ones keep working as they do.
+    pub(super) fn record_click(&mut self, button: MouseButton, state: ElementState) -> bool {
+        let Some(recorder) = &mut self.recorder else { return false };
+        if matches!(button, MouseButton::Left | MouseButton::Right) {
+            return false;
+        }
+        if state == ElementState::Pressed {
+            let answer = recorder.click(button);
+            self.take(answer);
+        }
+        true
+    }
+
+    fn take(&mut self, answer: Answer) {
         match answer {
             Answer::Wait => {}
             Answer::Stop => self.stop_recording(),
@@ -235,13 +304,12 @@ impl Ui {
                 self.fill_keys();
             }
             Answer::Save(keys) => {
-                let language = self.recorder.take().and_then(|recorder| recorder.language);
-                self.key_error = set_shortcut(&self.app, language, keys).err().unwrap_or_default();
+                let Some(recorder) = self.recorder.take() else { return };
+                self.key_error = set_shortcut(&self.app, recorder.what, keys).err().unwrap_or_default();
                 self.fill_keys();
                 self.fill_practice();
             }
         }
-        true
     }
 }
 
@@ -251,7 +319,7 @@ mod tests {
 
     fn record(presses: &[KeyCode]) -> Option<String> {
         let mut recorder = Recorder {
-            language: None,
+            what: Use::Talk,
             row: 0,
             held: ModifiersState::empty(),
             down: Vec::new(),
@@ -272,9 +340,45 @@ mod tests {
         use KeyCode::{AltLeft, ControlLeft, F5, KeyB, ShiftLeft};
         assert_eq!(record(&[ControlLeft, ShiftLeft, KeyB]).as_deref(), Some("Ctrl+Shift+KeyB"));
         assert_eq!(record(&[F5]).as_deref(), Some("F5"));
-        assert_eq!(record(&[KeyB]), None);
-        assert_eq!(record(&[ShiftLeft, KeyB]), None);
-        assert_eq!(record(&[AltLeft]), None);
+        assert_eq!(record(&[KeyB]).as_deref(), Some("KeyB"));
+        assert_eq!(record(&[ShiftLeft, KeyB]).as_deref(), Some("Shift+KeyB"));
+        assert_eq!(record(&[if MAC { KeyCode::SuperLeft } else { ControlLeft }, KeyCode::KeyV]), None);
+        assert_eq!(record(&[KeyCode::Escape]), None);
+        assert_eq!(record(&[KeyCode::CapsLock]).is_some(), cfg!(windows));
+        if cfg!(target_os = "linux") {
+            assert_eq!(record(&[AltLeft]), None);
+        }
+    }
+
+    #[test]
+    fn knows_what_other_apps_miss() {
+        for keys in ["KeyB", "Shift+KeyB", "Space", "MouseX1", "CapsLock"] {
+            assert!(is_taken_away(keys), "{keys}");
+        }
+        for keys in [
+            "AltRight",
+            "ControlLeft",
+            "Ctrl+Super",
+            "Shift+Ctrl",
+            "F5",
+            "Ctrl+MouseX1",
+            "Ctrl+Shift+Space",
+        ] {
+            assert!(!is_taken_away(keys), "{keys}");
+        }
+    }
+
+    #[test]
+    fn records_mouse_buttons() {
+        let mut recorder = Recorder {
+            what: Use::AlsoTalk,
+            row: 1,
+            held: ModifiersState::SHIFT,
+            down: Vec::new(),
+            together: Vec::new(),
+        };
+        assert!(matches!(recorder.click(MouseButton::Back), Answer::Save(Some(keys)) if keys == "Shift+MouseX1"));
+        assert!(matches!(recorder.click(MouseButton::Other(12)), Answer::Wrong(_)));
     }
 
     #[test]
@@ -282,7 +386,8 @@ mod tests {
     fn records_modifiers_alone() {
         use KeyCode::{AltRight, ControlLeft, ShiftRight, SuperLeft};
         assert_eq!(record(&[AltRight]).as_deref(), Some("AltRight"));
-        assert_eq!(record(&[ShiftRight]), None);
+        assert_eq!(record(&[ShiftRight]).as_deref(), Some("ShiftRight"));
+        assert_eq!(record(&[ControlLeft]).as_deref(), Some("ControlLeft"));
         assert_eq!(record(&[ControlLeft, SuperLeft]).as_deref(), Some("Ctrl+Super"));
     }
 

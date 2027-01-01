@@ -36,6 +36,8 @@ pub struct Settings {
     /// The one language to listen for. `None` detects which of `languages` is spoken.
     pub only: Option<String>,
     pub shortcut: String,
+    /// Does the same as `shortcut`.
+    pub second_shortcut: Option<String>,
     /// Shortcuts that skip detection, by language code.
     pub language_shortcuts: BTreeMap<String, String>,
     /// Press once to start and again to stop, instead of holding.
@@ -60,6 +62,7 @@ impl Default for Settings {
             languages: Vec::new(),
             only: None,
             shortcut: DEFAULT_SHORTCUT.into(),
+            second_shortcut: None,
             language_shortcuts: BTreeMap::new(),
             toggle: false,
             words: Vec::new(),

@@ -4,12 +4,16 @@ Yapadoo's windows are rebuilt as a real desktop app, without a web page inside. 
 
 **New**
 
+- **Any shortcut you like.** Choose one key, several together, or a middle or side button of your mouse. You can also add a second key for talking.
 - **Updates.** Yapadoo looks for a new version once a day and shows a small notice when there is one. You can turn that off.
 - **About.** Your version, a button to look for updates, and the licenses.
 - **Delete all my files** in General removes your settings, history and languages before you uninstall. On Windows, the uninstaller offers it too.
 
+- **Words** is now called **Dictionary**, as in the Android app.
+
 **Fixed**
 
+- On Windows, Right Alt and Caps Lock work as shortcuts on their own.
 - Yapadoo no longer keeps the processor and graphics card busy while it waits, which happened on Windows after a dictation.
 
 **Download:** `Yapadoo-Mac.dmg`, `Yapadoo-Windows.exe`, or one of the Linux files. The install steps in the README explain the warning you'll see the first time, because the app isn't signed by Apple or Microsoft yet. On a Mac, you may have to allow Yapadoo to use your key again.

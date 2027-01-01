@@ -121,7 +121,7 @@ export component Dialogs inherits Rectangle {
         }
         if Data.dialog == Dialog.erase: Sheet {
             title: Theme.cased("Delete All Your Files?", "Delete all your files?"); width: 380px; height: self.preferred-height;
-            Explanation { text: "This deletes your languages, history, level, words and settings from this computer, then closes Yapadoo. You can’t undo it."; }
+            Explanation { text: "This deletes your languages, history, level, dictionary and settings from this computer, then closes Yapadoo. You can’t undo it."; }
             Buttons {
                 if !root.win: Button { text: "Cancel"; tall: 32px; clicked => { Data.close(); } }
                 Button { text: Theme.cased("Delete and Quit", "Delete and quit"); tall: 32px; kind: Kind.danger; clicked => { Data.close(); Data.erase(); } }

@@ -399,7 +399,7 @@ export component Steps inherits VerticalLayout {
 }
 
 export component KeysPane inherits Scroll {
-    property <bool> several: Data.keys.length > 1;
+    property <bool> several: Data.keys.length > 2;
     Title {}
     if Data.missing.length > 0: Group {
         for item[i] in Data.missing: Row {
@@ -423,8 +423,9 @@ export component KeysPane inherits Scroll {
         Row { title: "Cancel while talking"; last: true; Line { text: Theme.system == System.macos ? "esc" : "Esc"; color: Theme.soft; } }
     }
     if Data.key-error != "": VerticalLayout { padding-top: 8px; padding-left: 14px; padding-right: 14px; Note { color: Theme.red; text: Data.key-error; } }
+    if Data.taken-keys != "": VerticalLayout { padding-top: 8px; padding-left: 14px; padding-right: 14px; Note { color: Theme.ink; text: "While Yapadoo is open, " + Data.taken-keys + " won’t do anything in other apps."; } }
     VerticalLayout {
         padding-top: 8px; padding-left: 14px; padding-right: 14px;
-        Note { text: (root.several ? "A language’s own key skips detection, which helps with short phrases. " : "") + "Click a key to change it. Press Delete to " + (root.several ? "clear a language’s key or to " : "") + "go back to the default."; }
+        Note { text: (root.several ? "A language’s own key skips detection, which helps with short phrases. " : "") + "Click a key to change it. You can use any key, keys together, or the middle and side buttons of a mouse. Press Delete to clear a key. The first one then goes back to the default."; }
     }
 }

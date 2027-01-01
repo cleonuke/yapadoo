@@ -126,6 +126,8 @@ export global Data {
     in property <[KeyRow]> keys;
     in property <int> recording: -1;
     in property <string> key-error;
+    /// The keys that other apps don't get anymore, in a sentence.
+    in property <string> taken-keys;
     callback set-toggle(bool);
     callback record-key(int);
     callback fix(int);

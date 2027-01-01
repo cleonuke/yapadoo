@@ -263,6 +263,9 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
             EventResult::Propagate
         }
         WindowEvent::KeyboardInput { event, .. } if now(|ui| ui.record_event(event)) == Some(true) => EventResult::PreventDefault,
+        WindowEvent::MouseInput { button, state, .. } if now(|ui| ui.record_click(*button, *state)) == Some(true) => {
+            EventResult::PreventDefault
+        }
         // Mac apps close their windows with this. The menu bar would do it, but it only has the app's own menu.
         WindowEvent::KeyboardInput { event, .. }
             if cfg!(target_os = "macos")
@@ -573,7 +576,7 @@ impl Ui {
         match self.data().get_pane().as_str() {
             "Progress" => self.fill_progress(),
             "History" => self.fill_history(),
-            "Words" => self.fill_words(),
+            "Dictionary" => self.fill_words(),
             "General" | "About" => self.fill_general(),
             "Languages" => self.fill_languages(),
             _ => self.fill_keys(),

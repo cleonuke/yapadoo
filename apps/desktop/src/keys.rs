@@ -17,6 +17,8 @@ pub struct Keys {
     pub error: Mutex<Option<String>>,
     /// Set from the press that starts a recording until the recording ends.
     recording: AtomicBool,
+    /// While we press Ctrl + V ourselves. That Ctrl starts no dictation, even if the user chose it alone.
+    pub pasting: AtomicBool,
     system: system::Keys,
 }
 
@@ -47,10 +49,13 @@ pub fn set_recording(app: &App, recording: bool) {
     system::catch_escape(app, recording);
 }
 
-/// Each main or language shortcut, with its language.
+/// Every shortcut, with its language if it has one.
 fn shortcuts(settings: &Settings) -> impl Iterator<Item = (&str, Option<&str>)> {
     let languages = settings.language_shortcuts.iter();
-    std::iter::once((settings.shortcut.as_str(), None)).chain(languages.map(|(code, keys)| (keys.as_str(), Some(code.as_str()))))
+    let second = settings.second_shortcut.as_deref().map(|keys| (keys, None));
+    std::iter::once((settings.shortcut.as_str(), None))
+        .chain(second)
+        .chain(languages.map(|(code, keys)| (keys.as_str(), Some(code.as_str()))))
 }
 
 fn press(app: &App, language: Option<String>) {
@@ -98,6 +103,9 @@ mod system {
         bindings: Mutex<Vec<(Hotkey, Option<String>)>>,
         /// What other apps don't get to see.
         hidden: BlockingHotkeys,
+        /// The keyboard layout that `hidden` is right for. 0 for none.
+        #[cfg(windows)]
+        layout: std::sync::atomic::AtomicUsize,
     }
 
     impl Default for Keys {
@@ -105,6 +113,8 @@ mod system {
             Self {
                 bindings: Mutex::default(),
                 hidden: Arc::new(Mutex::new(HashSet::new())),
+                #[cfg(windows)]
+                layout: Default::default(),
             }
         }
     }
@@ -118,7 +128,11 @@ mod system {
                 let allowed = permissions::accessibility() == Permission::Granted;
                 if allowed && let Ok(listener) = KeyboardListener::new_with_blocking(hidden) {
                     let mut held = Held::Nothing;
+                    #[cfg(windows)]
+                    alt::hide(&app);
                     while let Ok(event) = listener.recv() {
+                        #[cfg(windows)]
+                        alt::hide(&app);
                         held = handle(&app, &event, held);
                     }
                 }
@@ -161,6 +175,9 @@ mod system {
                 let Some((hotkey, language)) = pressed else {
                     return Held::Nothing;
                 };
+                if hotkey.key.is_none() && state.keys.pasting.load(Ordering::SeqCst) {
+                    return Held::Nothing;
+                }
                 if hotkey.key.is_none() {
                     hide_system_menu();
                 }
@@ -184,24 +201,80 @@ mod system {
     /// Windows opens the Start menu when Win goes up with no other key pressed since it went down. An unassigned
     /// key counts as one.
     fn hide_system_menu() {
+        // The mark is the one handy-keys puts on its own. Without it, it compares what it knows with the keyboard, which
+        // may not count the key that just went down yet. That would end the dictation at once.
         #[cfg(windows)]
-        {
-            use windows_sys::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput};
-            let key = |flags| INPUT {
-                r#type: INPUT_KEYBOARD,
-                Anonymous: INPUT_0 {
-                    ki: KEYBDINPUT {
-                        wVk: 0xE8,
-                        wScan: 0,
-                        dwFlags: flags,
-                        time: 0,
-                        dwExtraInfo: 0,
-                    },
+        tap(0xE8, 0x484B_4D4D);
+    }
+
+    #[cfg(windows)]
+    fn tap(code: u16, mark: usize) {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput};
+        let key = |flags| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: code,
+                    wScan: 0,
+                    dwFlags: flags,
+                    time: 0,
+                    dwExtraInfo: mark,
                 },
-            };
-            let press = [key(0), key(KEYEVENTF_KEYUP)];
-            // SAFETY: the pointer and count describe `press`, and the size is that of its elements.
-            unsafe { SendInput(2, press.as_ptr(), size_of::<INPUT>() as i32) };
+            },
+        };
+        let press = [key(0), key(KEYEVENTF_KEYUP)];
+        // SAFETY: the pointer and count describe `press`, and the size is that of its elements.
+        unsafe { SendInput(2, press.as_ptr(), size_of::<INPUT>() as i32) };
+    }
+
+    /// Keeps Alt from other apps while it starts a dictation by itself. They open their menu when it goes up, and the
+    /// text would end up there. Holding it repeats it, so one unassigned key in between doesn't help.
+    #[cfg(windows)]
+    mod alt {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, VkKeyScanExW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+
+        use super::*;
+
+        /// Call this often: the layout can be another one in every window.
+        pub fn hide(app: &App) {
+            let system = &app.keys.system;
+            // SAFETY: plain queries, which accept that there is no window.
+            let layout = unsafe { GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), std::ptr::null_mut())) };
+            if system.layout.swap(layout as usize, Ordering::SeqCst) == layout as usize {
+                return;
+            }
+            let bindings = system.bindings.lock().expect("no code panics while holding this");
+            let mut hidden = system.hidden.lock().expect("no code panics while holding this");
+            for modifiers in [Modifiers::OPT_LEFT, Modifiers::OPT_RIGHT] {
+                let alt = Hotkey { modifiers, key: None };
+                let wanted = bindings.iter().any(|(hotkey, _)| *hotkey == alt);
+                // On some layouts the right one types letters such as €, and opens no menu.
+                let types = || {
+                    (0x20..0x3000).any(|letter| {
+                        // SAFETY: a plain query. The high byte has the modifiers: 2 is Ctrl and 4 is Alt.
+                        let found = unsafe { VkKeyScanExW(letter, layout) };
+                        found != -1 && (found >> 8) & 6 == 6
+                    })
+                };
+                if wanted && (modifiers == Modifiers::OPT_LEFT || !types()) {
+                    hidden.insert(alt);
+                } else {
+                    hidden.remove(&alt);
+                }
+            }
+        }
+    }
+
+    /// Nobody can do that anymore once the key belongs to us.
+    #[cfg(windows)]
+    fn turn_off_caps_lock() {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL};
+        // SAFETY: a plain query. The lowest bit means that it's on.
+        if unsafe { GetKeyState(i32::from(VK_CAPITAL)) } & 1 != 0 {
+            tap(VK_CAPITAL, 0);
+            // Until our own listener has let it pass.
+            std::thread::sleep(Duration::from_millis(50));
         }
     }
 
@@ -214,11 +287,17 @@ mod system {
             }
             bindings.push((hotkey, language.map(Into::into)));
         }
+        #[cfg(windows)]
+        if bindings.iter().any(|(hotkey, _)| hotkey.key == Some(Key::CapsLock)) {
+            turn_off_caps_lock();
+        }
         let state = app;
         let system = &state.keys.system;
         // Modifiers alone stay visible to other apps, so that they keep working as modifiers.
         *system.hidden.lock().expect("no code panics while holding this") =
             bindings.iter().map(|(hotkey, _)| *hotkey).filter(|h| h.key.is_some()).collect();
+        #[cfg(windows)]
+        system.layout.store(0, Ordering::SeqCst);
         *system.bindings.lock().expect("no code panics while holding this") = bindings;
         Ok(())
     }
@@ -279,6 +358,7 @@ mod system {
             assert_eq!(parse("Ctrl+Digit1"), Hotkey::new(Modifiers::CTRL, Key::Num1).ok());
             assert_eq!(parse("ArrowLeft"), Hotkey::new(Modifiers::empty(), Key::LeftArrow).ok());
             assert_eq!(parse("NumpadAdd"), Hotkey::new(Modifiers::empty(), Key::KeypadPlus).ok());
+            assert_eq!(parse("MouseX1"), Hotkey::new(Modifiers::empty(), Key::MouseX1).ok());
             assert_eq!(parse("Nonsense"), None);
         }
 
@@ -307,8 +387,16 @@ mod system {
 
     use global_hotkey::hotkey::{Code, HotKey, Modifiers};
     use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::Event;
+    use x11rb::protocol::xproto::{ButtonIndex, ConnectionExt as _, EventMask, GrabMode, ModMask};
+    use x11rb::rust_connection::RustConnection;
+
+    use std::sync::OnceLock;
 
     use super::*;
+
+    const TAKEN: &str = "Another app already uses that key. Try another one.";
 
     #[derive(Default)]
     pub struct Keys {
@@ -316,9 +404,49 @@ mod system {
         manager: Mutex<Option<GlobalHotKeyManager>>,
         /// What is registered, besides Esc.
         registered: Mutex<Vec<(HotKey, Option<String>)>>,
-        /// The shortcut being held, by id.
-        held: Mutex<Option<u32>>,
+        held: Mutex<Option<Held>>,
         escape: Mutex<Vec<HotKey>>,
+        /// For the buttons of the mouse, which the manager doesn't know. With the window all others are in.
+        mouse: OnceLock<(RustConnection, u32)>,
+        buttons: Mutex<Vec<(Button, Option<String>)>>,
+    }
+
+    #[derive(PartialEq, Eq)]
+    enum Held {
+        /// By id.
+        Keys(u32),
+        /// By number.
+        Button(u8),
+    }
+
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    struct Button {
+        number: u8,
+        modifiers: u16,
+    }
+
+    /// Caps Lock and Num Lock count as modifiers, so a shortcut needs all of these variants.
+    const LOCKS: [u16; 4] = [0, 1 << 1, 1 << 4, 1 << 1 | 1 << 4];
+    const MODIFIERS: u16 = 1 | 1 << 2 | 1 << 3 | 1 << 6;
+
+    impl Button {
+        /// `None` if the shortcut has no mouse button.
+        fn parse(keys: &str) -> Option<Self> {
+            let mut button = Self { number: 0, modifiers: 0 };
+            for part in keys.split('+') {
+                match part {
+                    "MouseMiddle" => button.number = 2,
+                    "MouseX1" => button.number = 8,
+                    "MouseX2" => button.number = 9,
+                    "Shift" => button.modifiers |= 1,
+                    "Ctrl" => button.modifiers |= 1 << 2,
+                    "Alt" => button.modifiers |= 1 << 3,
+                    "Super" => button.modifiers |= 1 << 6,
+                    _ => return None,
+                }
+            }
+            (button.number != 0).then_some(button)
+        }
     }
 
     pub fn start(app: &App) {
@@ -326,8 +454,79 @@ mod system {
             Ok(manager) => *lock(&app.keys.system.manager) = Some(manager),
             Err(error) => eprintln!("shortcuts: {error}"),
         }
+        {
+            let app = app.clone();
+            GlobalHotKeyEvent::set_event_handler(Some(move |event| handle(&app, event)));
+        }
+        let Ok((connection, screen)) = x11rb::connect(None) else { return };
+        let root = connection.setup().roots[screen].root;
         let app = app.clone();
-        GlobalHotKeyEvent::set_event_handler(Some(move |event| handle(&app, event)));
+        if app.keys.system.mouse.set((connection, root)).is_ok() {
+            std::thread::spawn(move || {
+                let Some((connection, _)) = app.keys.system.mouse.get() else {
+                    return;
+                };
+                while let Ok(event) = connection.wait_for_event() {
+                    handle_button(&app, &event);
+                }
+            });
+        }
+    }
+
+    fn handle_button(app: &App, event: &Event) {
+        let system = &app.keys.system;
+        let mut held = lock(&system.held);
+        match event {
+            Event::ButtonPress(event) if held.is_none() => {
+                let pressed = Button {
+                    number: event.detail,
+                    modifiers: u16::from(event.state) & MODIFIERS,
+                };
+                let found = lock(&system.buttons).iter().find(|(button, _)| *button == pressed).cloned();
+                if let Some((_, language)) = found {
+                    *held = Some(Held::Button(event.detail));
+                    press(app, language);
+                }
+            }
+            Event::ButtonRelease(event) if *held == Some(Held::Button(event.detail)) => {
+                *held = None;
+                release(app);
+            }
+            _ => {}
+        }
+    }
+
+    fn grab(system: &Keys, button: Button) -> Result<(), String> {
+        let (connection, root) = system.mouse.get().ok_or(UNUSABLE)?;
+        for locks in LOCKS {
+            let mask = EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE;
+            let (number, modifiers) = (ButtonIndex::from(button.number), ModMask::from(button.modifiers | locks));
+            connection
+                .grab_button(
+                    false,
+                    *root,
+                    mask,
+                    GrabMode::ASYNC,
+                    GrabMode::ASYNC,
+                    x11rb::NONE,
+                    x11rb::NONE,
+                    number,
+                    modifiers,
+                )
+                .ok()
+                .and_then(|answer| answer.check().ok())
+                .ok_or(TAKEN)?;
+        }
+        Ok(())
+    }
+
+    fn let_go(system: &Keys, button: Button) {
+        let Some((connection, root)) = system.mouse.get() else { return };
+        for locks in LOCKS {
+            let modifiers = ModMask::from(button.modifiers | locks);
+            let _ = connection.ungrab_button(ButtonIndex::from(button.number), *root, modifiers);
+        }
+        let _ = connection.flush();
     }
 
     fn lock<T>(value: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -342,11 +541,11 @@ mod system {
             HotKeyState::Pressed if held.is_none() => {
                 let pressed = lock(&system.registered).iter().find(|(key, _)| key.id() == event.id).cloned();
                 if let Some((_, language)) = pressed {
-                    *held = Some(event.id);
+                    *held = Some(Held::Keys(event.id));
                     press(app, language);
                 }
             }
-            HotKeyState::Released if *held == Some(event.id) => {
+            HotKeyState::Released if *held == Some(Held::Keys(event.id)) => {
                 *held = None;
                 release(app);
             }
@@ -360,13 +559,20 @@ mod system {
         let manager = lock(&system.manager);
         let manager = manager.as_ref().ok_or("Yapadoo can’t listen for keys on this desktop.")?;
         for (keys, language) in shortcuts(settings) {
+            if let Some(button) = Button::parse(keys) {
+                if lock(&system.buttons).iter().any(|(other, _)| *other == button) {
+                    return Err(REPEATED.into());
+                }
+                // Also when it fails, for the variants that didn't.
+                lock(&system.buttons).push((button, language.map(Into::into)));
+                grab(system, button)?;
+                continue;
+            }
             let key = HotKey::from_str(keys).map_err(|_| UNUSABLE)?;
             if lock(&system.registered).iter().any(|(other, _)| *other == key) {
                 return Err(REPEATED.into());
             }
-            manager
-                .register(key)
-                .map_err(|_| "Another app already uses that key. Try another one.")?;
+            manager.register(key).map_err(|_| TAKEN)?;
             lock(&system.registered).push((key, language.map(Into::into)));
         }
         Ok(())
@@ -374,6 +580,9 @@ mod system {
 
     pub fn pause(app: &App) {
         let system = &app.keys.system;
+        for (button, _) in std::mem::take(&mut *lock(&system.buttons)) {
+            let_go(system, button);
+        }
         let registered = std::mem::take(&mut *lock(&system.registered));
         if let Some(manager) = &*lock(&system.manager) {
             for (key, _) in registered {
@@ -392,6 +601,19 @@ mod system {
         }
         if on {
             let mut held: Vec<Modifiers> = lock(&system.registered).iter().map(|(key, _)| key.mods).collect();
+            held.extend(lock(&system.buttons).iter().map(|(button, _)| {
+                let names = [
+                    (1, Modifiers::SHIFT),
+                    (1 << 2, Modifiers::CONTROL),
+                    (1 << 3, Modifiers::ALT),
+                    (1 << 6, Modifiers::SUPER),
+                ];
+                names
+                    .iter()
+                    .filter(|(bit, _)| button.modifiers & bit != 0)
+                    .map(|(_, name)| *name)
+                    .collect::<Modifiers>()
+            }));
             held.push(Modifiers::empty());
             for modifiers in held {
                 let key = HotKey::new(Some(modifiers), Code::Escape);
@@ -400,5 +622,12 @@ mod system {
                 }
             }
         }
+    }
+
+    #[test]
+    fn reads_mouse_buttons() {
+        assert!(Button::parse("Shift+Alt+MouseX2") == Some(Button { number: 9, modifiers: 9 }));
+        assert!(Button::parse("Ctrl+Space").is_none());
+        assert!(Button::parse("Ctrl+Shift").is_none());
     }
 }

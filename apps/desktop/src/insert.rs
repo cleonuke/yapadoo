@@ -1,5 +1,6 @@
 //! Puts text into whatever app is active: copy, press paste, then give the clipboard back.
 
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::sync_channel;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -55,7 +56,7 @@ pub fn insert(app: &App, text: &str, replacing: bool) -> Result<Inserted, String
         return Ok(Inserted::Blocked);
     }
     if replacing {
-        press(Z)?;
+        press(app, Z)?;
         sleep(Duration::from_millis(150));
     }
     with_clipboard(app, |clipboard| {
@@ -65,7 +66,7 @@ pub fn insert(app: &App, text: &str, replacing: bool) -> Result<Inserted, String
             clipboard.get_image().map_or(Previous::Other, Previous::Image)
         };
         copy(clipboard, text)?;
-        press(V)?;
+        press(app, V)?;
         // The other app reads the clipboard when it gets around to it.
         sleep(Duration::from_millis(400));
         // Leave it alone if something else was copied in the meantime.
@@ -113,14 +114,18 @@ const Z: u32 = if cfg!(target_os = "macos") {
 };
 
 /// Presses `key` with Command or Ctrl.
-fn press(key: u32) -> Result<(), String> {
+fn press(app: &App, key: u32) -> Result<(), String> {
+    app.keys.pasting.store(true, Ordering::SeqCst);
     // macOS only allows looking up keys on the main thread.
     let (tx, rx) = sync_channel(1);
-    slint::invoke_from_event_loop(move || {
+    let sent = slint::invoke_from_event_loop(move || {
         let _ = tx.send(press_now(key));
-    })
-    .map_err(|e| e.to_string())?;
-    rx.recv().map_err(|e| e.to_string())?
+    });
+    let result = sent.map_err(|e| e.to_string()).and_then(|()| rx.recv().map_err(|e| e.to_string())?);
+    // Until our own listener has seen them.
+    sleep(Duration::from_millis(50));
+    app.keys.pasting.store(false, Ordering::SeqCst);
+    result
 }
 
 fn press_now(key: u32) -> Result<(), String> {

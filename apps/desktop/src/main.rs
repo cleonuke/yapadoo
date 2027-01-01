@@ -177,23 +177,35 @@ fn change_settings(app: &App, change: impl FnOnce(&mut Settings)) -> Result<Sett
     Ok(changed)
 }
 
-/// Changes the main shortcut, or the one of `language`. Without `keys`, the main one goes back to the default and a
-/// language's is removed. If the new shortcut doesn't work, nothing changes.
-fn set_shortcut(app: &App, language: Option<String>, keys: Option<String>) -> Result<(), String> {
+/// What a shortcut is for.
+#[derive(Clone)]
+enum Use {
+    Talk,
+    /// Another one for the same.
+    AlsoTalk,
+    /// One that skips detection, by language code.
+    Language(String),
+}
+
+/// Changes a shortcut. Without `keys`, the main one goes back to the default and the others are removed. If the new
+/// shortcut doesn't work, nothing changes.
+fn set_shortcut(app: &App, what: Use, keys: Option<String>) -> Result<(), String> {
     let old = app.settings().clone();
     let mut new = old.clone();
-    match (language, keys) {
-        (None, keys) => new.shortcut = keys.unwrap_or_else(|| settings::DEFAULT_SHORTCUT.into()),
-        (Some(code), Some(keys)) => {
+    match (what, keys) {
+        (Use::Talk, keys) => new.shortcut = keys.unwrap_or_else(|| settings::DEFAULT_SHORTCUT.into()),
+        (Use::AlsoTalk, keys) => new.second_shortcut = keys,
+        (Use::Language(code), Some(keys)) => {
             new.language_shortcuts.insert(code, keys);
         }
-        (Some(code), None) => {
+        (Use::Language(code), None) => {
             new.language_shortcuts.remove(&code);
         }
     }
     let result = keys::apply(app, &new).and_then(|()| {
         change_settings(app, |settings| {
             settings.shortcut = new.shortcut;
+            settings.second_shortcut = new.second_shortcut;
             settings.language_shortcuts = new.language_shortcuts;
         })
     });

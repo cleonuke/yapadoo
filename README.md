@@ -43,7 +43,7 @@ Most people talk much faster than they type. Dictation apps that make use of tha
 | **Knows which one you're speaking** | Pick two or more, and it detects the language every time you talk. |
 | **Learns from you** | Fix a word it got wrong in the history, and it remembers. |
 | **Private** | It goes online only to download languages and look for new versions. Your voice and your words stay with you. |
-| **Your own words** | Add names and terms it should listen for. |
+| **Dictionary** | Add names and terms it should listen for. |
 | **A history you control** | Search it, copy from it, delete it or turn it off. |
 | **Levels** | Start as a Whisper, become a Yapper, and reach Yapadoo at 500,000 words. |
 
@@ -72,7 +72,7 @@ Most people talk much faster than they type. Dictation apps that make use of tha
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/words-dark.png" />
-        <img src="docs/images/words-light.png" alt="The Words screen, with names to listen for and words learned from corrections" />
+        <img src="docs/images/words-light.png" alt="The Dictionary screen, with names to listen for and words learned from corrections" />
       </picture>
     </td>
     <td width="50%">
@@ -150,7 +150,9 @@ Under Wayland, the shortcut and pasting only reach some apps for now, so choose 
 | **Windows** | Ctrl + Win |
 | **Linux** | Ctrl + Shift + Space |
 
-Talk while you hold the key, then let go. Esc cancels. In **Keys** you can choose another key, give each language its own, or press once to start and again to stop.
+Talk while you hold the key, then let go. Esc cancels. In **Keys** you can choose any shortcut you like: one key, several together, or a middle or side button of your mouse. You can also add a second one, give each language its own, or press once to start and again to stop.
+
+A letter or mouse button that you choose on its own does nothing else while Yapadoo is open. Caps Lock works on Windows only, because macOS and Linux don't let apps use it properly.
 
 To have Yapadoo ready whenever your computer is, turn on **Open at login** in **General**. On Windows it's called **Start with Windows**, and on Linux **Start when I log in**.
 
