@@ -113,14 +113,18 @@ jobs:
             powershell -Command 'Start-Process -Wait (Get-Item target\installers\*-setup.exe) /S'
             app="$LOCALAPPDATA/Yapadoo/yapadoo-desktop.exe"
           fi
+          picture() {
+            case "$RUNNER_OS" in
+              macOS) screencapture -x $1;;
+              Linux) scrot $1;;
+              *) powershell -Command 'Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$pwd\'$1'")';;
+            esac
+          }
+          # The setup, as on the first start.
           "$app" & pid=$!
           sleep 20
-          if [ "$RUNNER_OS" = macOS ]; then
-            screencapture -x screen.png
-          elif [ "$RUNNER_OS" = Linux ]; then
-            scrot screen.png
-          else
-            powershell -Command 'Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$pwd\screen.png")'
+          picture setup.png
+          if [ "$RUNNER_OS" = Windows ]; then
             powershell -Command 'Get-Process yapadoo-desktop | Format-List WorkingSet64,PrivateMemorySize64'
           fi
           before=$(used)
@@ -130,11 +134,28 @@ jobs:
           kill -0 $pid
           kill $pid
           awk "BEGIN { exit !($after - $before < 3) }"
+          # The window, as on every later start.
+          case "$RUNNER_OS" in
+            macOS) settings="$HOME/Library/Application Support/app.yapadoo"; data="$settings";;
+            Linux) settings="$HOME/.config/app.yapadoo"; data="$HOME/.local/share/app.yapadoo";;
+            *) settings="$APPDATA/app.yapadoo"; data="$LOCALAPPDATA/app.yapadoo";;
+          esac
+          sleep 2
+          mkdir -p "$settings" "$data"
+          echo '{"set_up":true,"languages":["en","bn"]}' > "$settings/settings.json"
+          echo '{"words":12480,"dictations":300,"days":{}}' > "$data/totals.json"
+          "$app" & pid=$!
+          sleep 10
+          picture window.png
+          kill -0 $pid
+          kill $pid
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screen-${{ runner.os }}
-          path: screen.png
+          path: |
+            setup.png
+            window.png
       - name: Sign the updates
         # Only releases are signed.
         if: startsWith(github.ref, 'refs/tags/v')

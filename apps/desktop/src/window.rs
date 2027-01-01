@@ -186,7 +186,7 @@ pub fn create(app: &App) -> Result<(), slint::PlatformError> {
         selector
     };
     selector.select()?;
-    let mut spoken = app.settings().languages;
+    let mut spoken = app.settings().languages.clone();
     spoken.extend(settings::system_languages().into_iter().map(String::from));
     choose_fonts(&spoken);
 
