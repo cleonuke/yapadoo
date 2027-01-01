@@ -7,14 +7,14 @@
 <p align="center"><strong>Talk. It types.</strong></p>
 
 <p align="center">
-  Hold a key, say it, let go, and the words appear in whatever app you're using.<br />
-  Free, open source, and your voice never leaves your computer.
+  Hold a key, or a button on your phone. Say it, let go, and the words appear in whatever app you're using.<br />
+  Free, open source, and your voice never leaves your device.
 </p>
 
 <p align="center">
   <a href="https://github.com/cleonuke/yapadoo/releases/latest"><img src="https://img.shields.io/github/v/release/cleonuke/yapadoo?style=flat-square&color=2b1259&label=version" alt="Newest version" /></a>
   <a href="https://github.com/cleonuke/yapadoo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cleonuke/yapadoo/ci.yml?style=flat-square&label=tests" alt="Test status" /></a>
-  <img src="https://img.shields.io/badge/for-Mac%20%7C%20Windows%20%7C%20Linux-2b1259?style=flat-square" alt="For Mac, Windows and Linux" />
+  <img src="https://img.shields.io/badge/for-Mac%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-2b1259?style=flat-square" alt="For Mac, Windows, Linux and Android" />
   <img src="https://img.shields.io/badge/languages-79-2b1259?style=flat-square" alt="79 languages" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2b1259?style=flat-square" alt="GPL 3.0 license" /></a>
 </p>
@@ -89,6 +89,17 @@ Most people talk much faster than they type. Dictation apps that make use of tha
     <td align="center"><strong>Pick any key</strong><br />One key, several, or a mouse button</td>
   </tr>
 </table>
+
+### On Android
+
+A small button floats above your keyboard, in any app.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.png" />
+    <img src="docs/images/android-light.png" width="880" alt="The Android app. Above, the floating button: at rest, while it listens, and offering to undo or to redo in Bangla. Below, four screens: Home, Styles, Progress and the settings of the button." />
+  </picture>
+</p>
 
 There are light and dark themes. Yapadoo is young, so expect rough edges.
 
