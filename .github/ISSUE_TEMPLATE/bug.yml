@@ -1,0 +1,30 @@
+name: Something doesn't work
+description: Report a bug
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you got. Leave out anything private you dictated.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Mac, Windows, Linux with X11, Linux with Wayland]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      placeholder: Yapadoo 0.1.0, macOS 27.3
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Language, and the app you dictated into
+      placeholder: Bangla, in Notes

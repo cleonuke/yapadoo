@@ -1,0 +1,11 @@
+[package]
+name = "yapadoo-core"
+description = "Speech to clean text, shared by the Yapadoo apps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+unicode-segmentation = "1"
+tinyasr = { path = "../../vendor/tinyasr" }

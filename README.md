@@ -1,0 +1,266 @@
+<p align="center">
+  <img src="docs/design/logo/icon.svg" width="112" alt="" />
+</p>
+
+<h1 align="center">Yapadoo</h1>
+
+<p align="center"><strong>Talk. It types.</strong></p>
+
+<p align="center">
+  Hold a key, say it, let go, and the words appear in whatever app you're using.<br />
+  Free, open source, and your voice never leaves your computer.
+</p>
+
+<p align="center">
+  <a href="https://github.com/cleonuke/yapadoo/releases/latest"><img src="https://img.shields.io/github/v/release/cleonuke/yapadoo?style=flat-square&color=2b1259&label=version" alt="Newest version" /></a>
+  <a href="https://github.com/cleonuke/yapadoo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/cleonuke/yapadoo/ci.yml?style=flat-square&label=tests" alt="Test status" /></a>
+  <img src="https://img.shields.io/badge/for-Mac%20%7C%20Windows%20%7C%20Linux-2b1259?style=flat-square" alt="For Mac, Windows and Linux" />
+  <img src="https://img.shields.io/badge/languages-79-2b1259?style=flat-square" alt="79 languages" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2b1259?style=flat-square" alt="GPL 3.0 license" /></a>
+</p>
+
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="#see-it">See it</a> ·
+  <a href="#use-it">Use it</a> ·
+  <a href="#questions">Questions</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
+  <a href="docs/plan.md">Plan</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="720" alt="Demo: while the key is held, a small smiling icon listens. When the key is let go, the sentence appears in a note, first in English, then in Bangla." />
+</p>
+
+## Why Yapadoo
+
+Most people talk much faster than they type. Dictation apps that make use of that tend to cost a monthly fee and send your voice to someone's server. Yapadoo does the work on your own computer, with no account, no subscription and no limit on words.
+
+| | |
+|---|---|
+| **Works in any app** | The text lands where your cursor is, and your clipboard is put back. |
+| **79 languages** | English, Bangla, Hindi, Arabic, Spanish and more. You download only the ones you speak, about 30 to 40 MB each. |
+| **Knows which one you're speaking** | Pick two or more, and it detects the language every time you talk. |
+| **Learns from you** | Fix a word it got wrong in the history, and it remembers. |
+| **Private** | It goes online only to download languages and look for new versions. Your voice and your words stay with you. |
+| **Your own words** | Add names and terms it should listen for. |
+| **A history you control** | Search it, copy from it, delete it or turn it off. |
+| **Levels** | Start as a Whisper, become a Yapper, and reach Yapadoo at 500,000 words. |
+
+## See it
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png" />
+        <img src="docs/images/progress-light.png" alt="The Progress screen: level 5, Yapper, with words this week, time saved and most used words" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png" />
+        <img src="docs/images/history-light.png" alt="The History screen, with search and a list of dictations in English and Bangla" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Watch your words add up</strong><br />Ten levels, from Whisper to Yapadoo</td>
+    <td align="center"><strong>Find anything you said</strong><br />Search, copy, correct or delete it</td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/words-dark.png" />
+        <img src="docs/images/words-light.png" alt="The Words screen, with names to listen for and words learned from corrections" />
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/languages-dark.png" />
+        <img src="docs/images/languages-light.png" alt="The Languages screen: English and Bangla, with language detection turned on" />
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Teach it your words</strong><br />Add names, or fix a mistake once</td>
+    <td align="center"><strong>Switch languages freely</strong><br />It works out which one you're speaking</td>
+  </tr>
+</table>
+
+There are light and dark themes, and every key can be changed. Yapadoo is young, so expect rough edges. An Android app is [planned](docs/plan.md).
+
+## Install
+
+| | Download | Needs |
+|---|---|---|
+| **Mac** | [Yapadoo-Mac.dmg](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Mac.dmg) | Apple or Intel chip |
+| **Windows** | [Yapadoo-Windows.exe](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Windows.exe) | 64-bit Windows 10 or 11 |
+| **Linux** | [.deb](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.deb), [.rpm](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.rpm) or [AppImage](https://github.com/cleonuke/yapadoo/releases/latest/download/Yapadoo-Linux.AppImage) | 64-bit, an X11 session |
+
+Older versions and checksums are on the [releases page](https://github.com/cleonuke/yapadoo/releases).
+
+Yapadoo isn't signed by Apple or Microsoft yet, so Mac and Windows warn you the first time you open it.
+
+### Mac
+
+1. Open the `.dmg` and drag Yapadoo to Applications.
+2. Run this in Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Yapadoo.app
+   ```
+
+   Or try to open Yapadoo once, then go to **System Settings → Privacy & Security → Open Anyway**.
+3. Open Yapadoo, choose your languages and turn on the microphone.
+4. Allow Yapadoo to notice your key and type for you.
+
+   **macOS 27.3 and later:** open **System Settings → Privacy & Security → System & App Protection Override**, click **+**, add Yapadoo and click **Override System Protections**. **Choose Apps** isn't enough, because macOS then hides your key from Yapadoo. If you already picked it, select Yapadoo, click **−** and add it again.
+
+   **Older versions:** turn Yapadoo on in **System Settings → Privacy & Security → Accessibility**.
+
+If your key does nothing afterwards, quit Yapadoo from the menu bar and open it again.
+
+The permission in step 4 is a broad one. Apple warns that an app with it can see every window and every key you press. Yapadoo uses it to notice your shortcut and Esc, and to paste. You can check that in [keys.rs](apps/desktop/src/keys.rs) and [insert.rs](apps/desktop/src/insert.rs).
+
+### Windows
+
+1. Run the installer. If Windows warns you, choose **More info**, then **Run anyway**.
+2. Choose your languages and try your first dictation.
+
+Windows doesn't let Yapadoo type into apps that run as administrator.
+
+### Linux
+
+Install the `.deb` or `.rpm`, or make the AppImage executable and run it:
+
+```bash
+sudo apt install ./Yapadoo-Linux.deb
+```
+
+Under Wayland, the shortcut and pasting only reach some apps for now, so choose an X11 session when you log in. If your desktop has no tray, start Yapadoo again to open its window.
+
+## Use it
+
+| | Hold to talk |
+|---|---|
+| **Mac** | Right Option |
+| **Windows** | Ctrl + Win |
+| **Linux** | Ctrl + Shift + Space |
+
+Talk while you hold the key, then let go. Esc cancels. In **Keys** you can choose another key, give each language its own, or press once to start and again to stop.
+
+To have Yapadoo ready whenever your computer is, turn on **Open at login** in **General**. On Windows it's called **Start with Windows**, and on Linux **Start when I log in**.
+
+## Questions
+
+<details>
+<summary><strong>Is it really free?</strong></summary>
+<br />
+
+Yes. There's no account, no subscription and no word limit. It's open source under the GPL 3.0.
+
+</details>
+
+<details>
+<summary><strong>Does it need the internet?</strong></summary>
+<br />
+
+Only to download the languages you choose, and to look for new versions if you leave that on. Dictating works offline.
+
+</details>
+
+<details>
+<summary><strong>Why does my computer warn me about it?</strong></summary>
+<br />
+
+Apple and Microsoft charge for the certificates that remove the warning, and Yapadoo doesn't have them yet. The code is all here, and GitHub builds the installers from it in the open.
+
+</details>
+
+<details>
+<summary><strong>How accurate is it?</strong></summary>
+<br />
+
+The speech engine, TinyASR, reports 7.8% wrong words for English and 14.4% for Bangla on FLEURS, a public test. Accents and noise change that a lot. If it keeps missing a word of yours, add it under **Words** or fix it in **History**.
+
+</details>
+
+<details>
+<summary><strong>Can I mix two languages in one sentence?</strong></summary>
+<br />
+
+With English and Bangla, you can switch whenever you pause briefly. Without a pause, English words in a Bangla sentence often come out in Bangla letters. With other languages, each time you talk uses one language.
+
+</details>
+
+<details>
+<summary><strong>Can I dictate passwords?</strong></summary>
+<br />
+
+Please don't while the history is on. Yapadoo doesn't recognize password boxes yet, so a password would be saved like any other text.
+
+</details>
+
+<details>
+<summary><strong>Do the words appear while I talk?</strong></summary>
+<br />
+
+No, they appear when you let go of the key.
+
+</details>
+
+<details>
+<summary><strong>Where are my words kept?</strong></summary>
+<br />
+
+In a file on your computer, and nowhere else. Turn off or clear the history whenever you like.
+
+</details>
+
+<details>
+<summary><strong>My key does nothing. What now?</strong></summary>
+<br />
+
+On a Mac, check the permission in step 4 above, then quit Yapadoo from the menu bar and open it again. On Windows, apps that run as administrator don't pass the key on. On Linux, choose an X11 session when you log in. If that doesn't help, [tell us](../../issues).
+
+</details>
+
+<details>
+<summary><strong>How do I remove it?</strong></summary>
+<br />
+
+Uninstall it like any other app. On a Mac, drag it from Applications to the Trash. Your settings, history and languages stay in a folder called `app.yapadoo` until you delete that too.
+
+</details>
+
+## How it works
+
+1. While you hold the key, the microphone records and the recognizer already works along.
+2. With two or more languages, a small detector listens to the first two seconds and picks one. English and Bangla are checked again at every pause.
+3. When you let go, "um" and "uh" are removed from English, and the text is pasted into the app you're in.
+
+The core is written in Rust, and the windows are plain HTML in [Tauri](https://tauri.app). That's why the Mac download is only about 10 MB.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs) and [Node.js](https://nodejs.org). On Linux you also need the [Tauri system libraries](https://tauri.app/start/prerequisites/#linux) and the ALSA development files.
+
+```bash
+cd apps/desktop
+npx @tauri-apps/cli@2 build
+```
+
+The installer lands in `target/release/bundle`. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out and how to run the tests.
+
+## Contribute
+
+Everyone is welcome to [report a bug, suggest something](../../issues) or [open a pull request](CONTRIBUTING.md). The [plan](docs/plan.md) says what comes next. If you like Yapadoo, a star helps others find it.
+
+## License
+
+Copyright © 2026–2027 [CleoNuke](https://github.com/cleonuke) and the Yapadoo contributors.
+
+Yapadoo is free software under the [GNU General Public License, version 3](LICENSE). You can use, change and share it, and sell it too. If you share your own version, its code has to be open under the same license, and it has to keep the credit “Based on Yapadoo by CleoNuke”, as the [NOTICE](NOTICE) file says.
+
+It includes other people's work: the speech engine [TinyASR](https://github.com/dkaraush/tinyasr) is under [Apache-2.0](vendor/tinyasr/LICENSE), Silero VAD under MIT, and the Hind Siliguri font under the [Open Font License](apps/desktop/ui/fonts/LICENSE).

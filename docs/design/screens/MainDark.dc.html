@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dictating, dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI','Hind Siliguri',sans-serif}
+a{color:#f3f3f3}a:hover{color:#a3a3a3}
+button,input{font-family:inherit}button{cursor:pointer}
+.mi{display:flex;gap:8px;width:100%;box-sizing:border-box;text-align:left;font-size:14px;height:30px;align-items:center;padding:0 10px;border:0;border-radius:5px;background:transparent;color:#f3f3f3;text-decoration:none}.mi:hover{background:#cdb8ff;color:#2b1259}.mi:hover span{color:#2b1259!important}.wi{display:flex;gap:10px;width:100%;box-sizing:border-box;text-align:left;font-size:14px;height:34px;align-items:center;padding:0 10px;border:0;border-radius:4px;background:transparent;color:#f3f3f3;text-decoration:none}.wi:hover{background:#262626;color:#f3f3f3}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #a88bf5;outline-offset:2px}
+@keyframes yap{0%,100%{transform:scaleY(.55)}25%{transform:scaleY(1)}50%{transform:scaleY(.7)}75%{transform:scaleY(1.05)}}
+@keyframes wait{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="width:1280px;height:760px;box-sizing:border-box;background:#000000;color:#f3f3f3;position:relative;overflow:hidden">
+<div style="height:30px;background:#0f0f0f;display:flex;justify-content:flex-end;align-items:center;padding:0 16px;gap:14px;font-size:13px"><button type="button" aria-label="Yapadoo menu" aria-haspopup="menu" aria-expanded="{{menu}}" onClick="{{toggle}}" style="height:28px;min-width:32px;border:0;padding:0 8px;border-radius:5px;background:{{menuBg}}"><svg width="16.12" height="18.6992" viewBox="84 60 344 400" fill="#f3f3f3" aria-hidden="true" style="flex:none;display:block;overflow:visible"><circle cx="136" cy="110" r="42"></circle><circle cx="376" cy="110" r="42"></circle><path d="M94 190H178A78 78 0 0 0 334 190H418V290A162 162 0 0 1 256 452V352A162 162 0 0 1 94 190Z" style=""></path></svg></button><span>Thu 31 Dec  7:40 PM</span></div>
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}"><div role="menu" aria-label="Yapadoo" style="position:absolute;top:34px;right:96px;width:232px;box-sizing:border-box;background:#0f0f0f;border:1px solid #303030;border-radius:9px;padding:5px;z-index:3"><button type="button" role="menuitemradio" aria-checked="{{auOn}}" onClick="{{au}}" class="mi"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style="flex:none;opacity:{{auT}}"><path d="M2.500 7.500l3 3 6-7" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Detect Language</span></button><button type="button" role="menuitemradio" aria-checked="{{enOn}}" onClick="{{en}}" class="mi"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style="flex:none;opacity:{{enT}}"><path d="M2.500 7.500l3 3 6-7" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>English Only</span></button><button type="button" role="menuitemradio" aria-checked="{{bnOn}}" onClick="{{bn}}" class="mi"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true" style="flex:none;opacity:{{bnT}}"><path d="M2.500 7.500l3 3 6-7" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>বাংলা Only</span></button><div style="height:1px;background:#232323;margin:5px 10px"></div><button type="button" class="mi" disabled="{{noLast}}" onClick="{{copy}}"><span style="width:13px;flex:none"></span><span>{{copyT}}</span></button><div style="height:1px;background:#232323;margin:5px 10px"></div><a href="HomeDark.dc.html" class="mi"><span style="width:13px;flex:none"></span><span>Open Yapadoo</span></a><a href="SettingsDark.dc.html" class="mi"><span style="width:13px;flex:none"></span><span>Settings…</span><span style="margin-left:auto;color:#a3a3a3">⌘ ,</span></a><button type="button" class="mi" onClick="{{toggle}}"><span style="width:13px;flex:none"></span><span>Quit Yapadoo</span><span style="margin-left:auto;color:#a3a3a3">⌘ Q</span></button></div></sc-if>
+<div style="position:absolute;left:290px;top:92px;width:700px;height:470px;box-sizing:border-box;background:#000000;border:1px solid #303030;border-radius:11px;overflow:hidden">
+<div style="height:40px;box-sizing:border-box;border-bottom:1px solid #232323;display:flex;align-items:center;padding:0 14px;flex:none"><span aria-hidden="true" style="display:flex;gap:8px;flex:none"><span style="width:12px;height:12px;border-radius:6px;background:#ff5f57"></span><span style="width:12px;height:12px;border-radius:6px;background:#febc2e"></span><span style="width:12px;height:12px;border-radius:6px;background:#28c840"></span></span><span style="flex-grow:1;text-align:center;font-size:14px;font-weight:500;padding-right:52px">New Message</span></div><div style="display:flex;gap:10px;height:38px;align-items:center;margin:0 22px;border-bottom:1px solid #232323;font-size:14px"><span style="color:#a3a3a3">To</span><span>Nadia Rahman</span></div><div style="display:flex;gap:10px;height:38px;align-items:center;margin:0 22px;border-bottom:1px solid #232323;font-size:14px"><span style="color:#a3a3a3">Subject</span><span>Moving our call</span></div>
+<div style="padding:20px 22px;font-size:16px;line-height:1.6"><p style="margin:0 0 10px">Hi Nadia,</p><p style="margin:0">{{typed}}<span aria-hidden="true" style="display:inline-block;width:1.5px;height:19px;background:#f3f3f3;vertical-align:-4px;margin-left:1px"></span></p></div></div>
+<div style="position:absolute;left:0;right:0;bottom:92px;height:44px;display:flex;justify-content:center;align-items:center">
+<sc-if value="{{on}}" hint-placeholder-val="{{ false }}"><div aria-label="Listening"><div role="status" style="display:inline-flex;align-items:center;gap:12px;height:38px;box-sizing:border-box;padding:0 16px;border-radius:19px;background:#000000;border:1px solid #5c5c5c;color:#f3f3f3;font-size:14px;white-space:nowrap;height:44px;border-radius:22px;padding:0 20px"><svg width="26.04" height="30.2064" viewBox="84 60 344 400" fill="#cdb8ff" aria-hidden="true" style="flex:none;display:block;overflow:visible"><circle cx="136" cy="110" r="42"></circle><circle cx="376" cy="110" r="42"></circle><path d="M94 190H178A78 78 0 0 0 334 190H418V290A162 162 0 0 1 256 452V352A162 162 0 0 1 94 190Z" style="transform-origin:256px 190px;animation:yap .95s ease-in-out infinite;"></path></svg></div></div></sc-if><sc-if value="{{end}}" hint-placeholder-val="{{ false }}"><div aria-label="Typing your words"><div role="status" style="display:inline-flex;align-items:center;gap:12px;height:38px;box-sizing:border-box;padding:0 16px;border-radius:19px;background:#000000;border:1px solid #5c5c5c;color:#f3f3f3;font-size:14px;white-space:nowrap;height:44px;border-radius:22px;padding:0 20px"><span style="display:block;animation:wait 1s ease-in-out infinite"><svg width="26.04" height="30.2064" viewBox="84 60 344 400" fill="#cdb8ff" aria-hidden="true" style="flex:none;display:block;overflow:visible"><rect x="94" y="98" width="84" height="26" rx="13"></rect><rect x="334" y="98" width="84" height="26" rx="13"></rect><path d="M94 190H178A78 78 0 0 0 334 190H418V290A162 162 0 0 1 256 452V352A162 162 0 0 1 94 190Z" style=""></path></svg></span></div></div></sc-if><sc-if value="{{short}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:inline-flex;align-items:center;gap:12px;height:38px;box-sizing:border-box;padding:0 16px;border-radius:19px;background:#000000;border:1px solid #5c5c5c;color:#f3f3f3;font-size:14px;white-space:nowrap;"><span>Keep holding while you talk</span></div></sc-if><sc-if value="{{stop}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:inline-flex;align-items:center;gap:12px;height:38px;box-sizing:border-box;padding:0 16px;border-radius:19px;background:#000000;border:1px solid #5c5c5c;color:#f3f3f3;font-size:14px;white-space:nowrap;"><span>Canceled, nothing typed</span></div></sc-if><sc-if value="{{lvl}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:inline-flex;align-items:center;gap:12px;height:38px;box-sizing:border-box;padding:0 16px;border-radius:19px;background:#000000;border:1px solid #5c5c5c;color:#f3f3f3;font-size:14px;white-space:nowrap;"><svg width="21.08" height="24.4528" viewBox="84 60 344 400" fill="#cdb8ff" aria-hidden="true" style="flex:none;display:block;overflow:visible"><circle cx="136" cy="110" r="42"></circle><circle cx="376" cy="110" r="42"></circle><path d="M94 190H178A78 78 0 0 0 334 190H418V290A162 162 0 0 1 256 452V352A162 162 0 0 1 94 190Z" style=""></path></svg><span>You’re a Big Yapper now</span></div></sc-if></div>
+<div style="position:absolute;left:0;right:0;bottom:0;height:72px;background:#0f0f0f;border-top:1px solid #303030;display:flex;align-items:center;justify-content:center;gap:16px;font-size:14px">
+<button type="button" onPointerDown="{{down}}" onPointerUp="{{up}}" onPointerLeave="{{up}}" onKeyDown="{{kd}}" onKeyUp="{{ku}}" aria-label="{{holdT}}" style="font-size:14px;width:116px;height:44px;border-radius:7px;border:1px solid #707070;border-bottom-width:{{keyB}};transform:translateY({{keyY}});background:#1b1b1b;color:#f3f3f3;touch-action:none;user-select:none;text-align:right;padding:0 12px">⌥ option</button><span style="width:270px">{{holdT}}</span><sc-if value="{{has}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{undo}}" style="font-size:14px;height:32px;padding:0 4px;border:0;background:transparent;color:#a3a3a3;flex:none;">Undo</button></sc-if>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  state = { said: [], phase: 'off', n: 0, menu: false, lang: 'au', copied: false };
+  down() {
+    if (this.state.phase === 'on') return;
+    clearTimeout(this.t); this.at = Date.now(); this.setState({ phase: 'on' });
+  }
+  flash(phase) { clearTimeout(this.t); this.setState({ phase }); this.t = setTimeout(() => this.setState({ phase: 'off' }), 2600); }
+  up(done) {
+    if (this.state.phase !== 'on') return;
+    if (Date.now() - this.at < 400) { this.flash('short'); return; }
+    this.setState({ phase: 'end' });
+    this.t = setTimeout(() => { this.setState({ phase: 'off' }); done(); }, 420);
+  }
+  componentWillUnmount() { clearTimeout(this.t); clearInterval(this.p); }
+  hold(done) {
+    const key = (e) => e.key === ' ' || e.key === 'Enter';
+    return { down: () => this.down(), up: () => this.up(done),
+      kd: (e) => { if (e.key === 'Escape' && this.state.phase === 'on') { this.flash('stop'); return; } if (key(e)) { e.preventDefault(); if (!e.repeat) this.down(); } }, ku: (e) => { if (key(e)) this.up(done); } };
+  }
+  renderVals() {
+    const s = this.state;
+    const say = { en: ['Can we move the call to Thursday at three?', 'I will send the notes tonight.'], bn: ['বিষয়টি নিয়ে কাল কথা বলি।', 'আমি আজ রাতে নোটগুলো পাঠাব।'] };
+    const lines = s.lang === 'au' ? [say.en[0], say.bn[0], say.en[1], say.bn[1]] : say[s.lang];
+    const pick = (lang) => () => this.setState({ lang, menu: false, n: 0 });
+    const on = s.phase === 'on';
+    return { ...this.hold(() => { const second = s.said.length === 1; this.setState((p) => ({ n: p.n + 1, copied: false, said: [...p.said, lines[p.n % lines.length]] })); if (second) this.flash('lvl'); }), lvl: s.phase === 'lvl',
+      typed: s.said.join(' '), on, end: s.phase === 'end', short: s.phase === 'short', stop: s.phase === 'stop', holdT: on ? 'Let go to type it, or press esc to cancel' : 'Hold to talk',
+      undo: () => this.setState({ said: s.said.slice(0, -1) }), has: !!s.said.length, keyY: on ? '2px' : '0', keyB: on ? '1px' : '3px',
+      menu: s.menu, toggle: () => this.setState({ menu: !s.menu, copied: false }), menuBg: s.menu ? '#262626' : 'transparent',
+      noLast: !s.said.length, copyT: s.copied ? 'Copied' : 'Copy Last Dictation', copy: () => this.setState({ copied: true }),
+      au: pick('au'), en: pick('en'), bn: pick('bn'), auOn: s.lang === 'au', enOn: s.lang === 'en', bnOn: s.lang === 'bn', auT: s.lang === 'au' ? 1 : 0, enT: s.lang === 'en' ? 1 : 0, bnT: s.lang === 'bn' ? 1 : 0 };
+  }
+}
+</script>
+</body>
+</html>

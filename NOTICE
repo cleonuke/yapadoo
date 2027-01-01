@@ -1,0 +1,21 @@
+Yapadoo
+Copyright © 2026–2027 CleoNuke and the Yapadoo contributors
+https://github.com/cleonuke/yapadoo
+
+Yapadoo is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License, version 3, as published by the Free
+Software Foundation. It comes without any warranty. See the LICENSE file.
+
+Additional term under section 7(b) of that license
+
+If you convey Yapadoo, or a work based on it, you must keep this author
+attribution:
+
+    Based on Yapadoo by CleoNuke, https://github.com/cleonuke/yapadoo
+
+Keep it in this NOTICE file, and, if your version has a user interface that
+displays Appropriate Legal Notices, in those notices too.
+
+This term applies to every file in this repository, except for the work of
+others, which keeps its own license: vendor/tinyasr (Apache-2.0), the Silero
+VAD model (MIT), and apps/desktop/ui/fonts (SIL Open Font License 1.1).

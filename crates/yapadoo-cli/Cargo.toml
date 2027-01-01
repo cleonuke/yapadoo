@@ -1,0 +1,13 @@
+[package]
+name = "yapadoo-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "yapadoo"
+path = "src/main.rs"
+
+[dependencies]
+yapadoo-core = { path = "../yapadoo-core" }
+hound = "3.5"

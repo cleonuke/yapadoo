@@ -1,0 +1,415 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-31T19:36:00Z"
+ },
+ "title": "Yapadoo app design",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating",
+   "is_interactive": true
+  },
+  "FirstRun.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 760,
+   "h": 560,
+   "title": "First run",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 860,
+   "w": 760,
+   "h": 500,
+   "title": "Settings",
+   "is_interactive": true
+  },
+  "BarStates.dc.html": {
+   "x": 840,
+   "y": 860,
+   "w": 760,
+   "h": 650,
+   "title": "Listening icon and messages"
+  },
+  "Android.dc.html": {
+   "x": 1680,
+   "y": 860,
+   "w": 390,
+   "h": 844,
+   "title": "Android",
+   "is_interactive": true
+  },
+  "Home.dc.html": {
+   "x": 0,
+   "y": 1800,
+   "w": 760,
+   "h": 500,
+   "title": "Levels and stats",
+   "is_interactive": true
+  },
+  "History.dc.html": {
+   "x": 840,
+   "y": 1800,
+   "w": 760,
+   "h": 500,
+   "title": "History",
+   "is_interactive": true
+  },
+  "AndroidApp.dc.html": {
+   "x": 2110,
+   "y": 860,
+   "w": 390,
+   "h": 844,
+   "title": "Android levels and history",
+   "is_interactive": true
+  },
+  "WinMain.dc.html": {
+   "x": 2840,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating (Windows)",
+   "is_interactive": true
+  },
+  "WinFirstRun.dc.html": {
+   "x": 4200,
+   "y": 0,
+   "w": 760,
+   "h": 560,
+   "title": "First run (Windows)",
+   "is_interactive": true
+  },
+  "WinSettings.dc.html": {
+   "x": 2840,
+   "y": 860,
+   "w": 760,
+   "h": 532,
+   "title": "Settings (Windows)",
+   "is_interactive": true
+  },
+  "WinStates.dc.html": {
+   "x": 3680,
+   "y": 860,
+   "w": 760,
+   "h": 710,
+   "title": "Listening icon and messages (Windows)"
+  },
+  "WinHome.dc.html": {
+   "x": 2840,
+   "y": 1800,
+   "w": 760,
+   "h": 532,
+   "title": "Levels and stats (Windows)",
+   "is_interactive": true
+  },
+  "WinHistory.dc.html": {
+   "x": 3680,
+   "y": 1800,
+   "w": 760,
+   "h": 532,
+   "title": "History (Windows)",
+   "is_interactive": true
+  },
+  "LinMain.dc.html": {
+   "x": 5240,
+   "y": 0,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating (Linux)",
+   "is_interactive": true
+  },
+  "LinFirstRun.dc.html": {
+   "x": 6600,
+   "y": 0,
+   "w": 760,
+   "h": 560,
+   "title": "First run (Linux)",
+   "is_interactive": true
+  },
+  "LinSettings.dc.html": {
+   "x": 5240,
+   "y": 860,
+   "w": 760,
+   "h": 532,
+   "title": "Settings (Linux)",
+   "is_interactive": true
+  },
+  "LinStates.dc.html": {
+   "x": 6080,
+   "y": 860,
+   "w": 760,
+   "h": 710,
+   "title": "Listening icon and messages (Linux)"
+  },
+  "LinHome.dc.html": {
+   "x": 5240,
+   "y": 1800,
+   "w": 760,
+   "h": 532,
+   "title": "Levels and stats (Linux)",
+   "is_interactive": true
+  },
+  "LinHistory.dc.html": {
+   "x": 6080,
+   "y": 1800,
+   "w": 760,
+   "h": 532,
+   "title": "History (Linux)",
+   "is_interactive": true
+  },
+  "MainDark.dc.html": {
+   "x": 0,
+   "y": 2700,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating (dark)",
+   "is_interactive": true
+  },
+  "FirstRunDark.dc.html": {
+   "x": 1360,
+   "y": 2700,
+   "w": 760,
+   "h": 560,
+   "title": "First run (dark)",
+   "is_interactive": true
+  },
+  "SettingsDark.dc.html": {
+   "x": 0,
+   "y": 3560,
+   "w": 760,
+   "h": 500,
+   "title": "Settings (dark)",
+   "is_interactive": true
+  },
+  "BarStatesDark.dc.html": {
+   "x": 840,
+   "y": 3560,
+   "w": 760,
+   "h": 650,
+   "title": "Listening icon and messages (dark)"
+  },
+  "AndroidDark.dc.html": {
+   "x": 1680,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "Android (dark)",
+   "is_interactive": true
+  },
+  "HomeDark.dc.html": {
+   "x": 0,
+   "y": 4500,
+   "w": 760,
+   "h": 500,
+   "title": "Levels and stats (dark)",
+   "is_interactive": true
+  },
+  "HistoryDark.dc.html": {
+   "x": 840,
+   "y": 4500,
+   "w": 760,
+   "h": 500,
+   "title": "History (dark)",
+   "is_interactive": true
+  },
+  "AndroidAppDark.dc.html": {
+   "x": 2110,
+   "y": 3560,
+   "w": 390,
+   "h": 844,
+   "title": "Android levels and history (dark)",
+   "is_interactive": true
+  },
+  "WinMainDark.dc.html": {
+   "x": 2840,
+   "y": 2700,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating (Windows) (dark)",
+   "is_interactive": true
+  },
+  "WinFirstRunDark.dc.html": {
+   "x": 4200,
+   "y": 2700,
+   "w": 760,
+   "h": 560,
+   "title": "First run (Windows) (dark)",
+   "is_interactive": true
+  },
+  "WinSettingsDark.dc.html": {
+   "x": 2840,
+   "y": 3560,
+   "w": 760,
+   "h": 532,
+   "title": "Settings (Windows) (dark)",
+   "is_interactive": true
+  },
+  "WinStatesDark.dc.html": {
+   "x": 3680,
+   "y": 3560,
+   "w": 760,
+   "h": 710,
+   "title": "Listening icon and messages (Windows) (dark)"
+  },
+  "WinHomeDark.dc.html": {
+   "x": 2840,
+   "y": 4500,
+   "w": 760,
+   "h": 532,
+   "title": "Levels and stats (Windows) (dark)",
+   "is_interactive": true
+  },
+  "WinHistoryDark.dc.html": {
+   "x": 3680,
+   "y": 4500,
+   "w": 760,
+   "h": 532,
+   "title": "History (Windows) (dark)",
+   "is_interactive": true
+  },
+  "LinMainDark.dc.html": {
+   "x": 5240,
+   "y": 2700,
+   "w": 1280,
+   "h": 760,
+   "title": "Dictating (Linux) (dark)",
+   "is_interactive": true
+  },
+  "LinFirstRunDark.dc.html": {
+   "x": 6600,
+   "y": 2700,
+   "w": 760,
+   "h": 560,
+   "title": "First run (Linux) (dark)",
+   "is_interactive": true
+  },
+  "LinSettingsDark.dc.html": {
+   "x": 5240,
+   "y": 3560,
+   "w": 760,
+   "h": 532,
+   "title": "Settings (Linux) (dark)",
+   "is_interactive": true
+  },
+  "LinStatesDark.dc.html": {
+   "x": 6080,
+   "y": 3560,
+   "w": 760,
+   "h": 710,
+   "title": "Listening icon and messages (Linux) (dark)"
+  },
+  "LinHomeDark.dc.html": {
+   "x": 5240,
+   "y": 4500,
+   "w": 760,
+   "h": 532,
+   "title": "Levels and stats (Linux) (dark)",
+   "is_interactive": true
+  },
+  "LinHistoryDark.dc.html": {
+   "x": 6080,
+   "y": 4500,
+   "w": 760,
+   "h": 532,
+   "title": "History (Linux) (dark)",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "FirstRun.dc.html",
+  "Settings.dc.html",
+  "BarStates.dc.html",
+  "Android.dc.html",
+  "Home.dc.html",
+  "History.dc.html",
+  "AndroidApp.dc.html",
+  "WinMain.dc.html",
+  "WinFirstRun.dc.html",
+  "WinSettings.dc.html",
+  "WinStates.dc.html",
+  "WinHome.dc.html",
+  "WinHistory.dc.html",
+  "LinMain.dc.html",
+  "LinFirstRun.dc.html",
+  "LinSettings.dc.html",
+  "LinStates.dc.html",
+  "LinHome.dc.html",
+  "LinHistory.dc.html",
+  "MainDark.dc.html",
+  "FirstRunDark.dc.html",
+  "SettingsDark.dc.html",
+  "BarStatesDark.dc.html",
+  "AndroidDark.dc.html",
+  "HomeDark.dc.html",
+  "HistoryDark.dc.html",
+  "AndroidAppDark.dc.html",
+  "WinMainDark.dc.html",
+  "WinFirstRunDark.dc.html",
+  "WinSettingsDark.dc.html",
+  "WinStatesDark.dc.html",
+  "WinHomeDark.dc.html",
+  "WinHistoryDark.dc.html",
+  "LinMainDark.dc.html",
+  "LinFirstRunDark.dc.html",
+  "LinSettingsDark.dc.html",
+  "LinStatesDark.dc.html",
+  "LinHomeDark.dc.html",
+  "LinHistoryDark.dc.html"
+ ],
+ "notes": {
+  "maclight": {
+   "x": 0,
+   "y": -300,
+   "text": "Mac and Android, light",
+   "kind": "title1",
+   "maxW": 2120
+  },
+  "macdark": {
+   "x": 0,
+   "y": 2436,
+   "text": "Mac and Android, dark",
+   "kind": "title1",
+   "maxW": 2120
+  },
+  "winlight": {
+   "x": 2840,
+   "y": -300,
+   "text": "Windows, light",
+   "kind": "title1",
+   "maxW": 2120
+  },
+  "windark": {
+   "x": 2840,
+   "y": 2436,
+   "text": "Windows, dark",
+   "kind": "title1",
+   "maxW": 2120
+  },
+  "linlight": {
+   "x": 5240,
+   "y": -300,
+   "text": "Linux, light",
+   "kind": "title1",
+   "maxW": 2120
+  },
+  "lindark": {
+   "x": 5240,
+   "y": 2436,
+   "text": "Linux, dark",
+   "kind": "title1",
+   "maxW": 2120
+  }
+ },
+ "designSystems": []
+}
